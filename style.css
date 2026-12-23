@@ -746,3 +746,64 @@ input[type="range"]{accent-color:var(--accent)}
   .day-toggle button{min-width:38px;min-height:36px}
   .btn.small{min-height:38px!important;padding-top:8px;padding-bottom:8px;white-space:nowrap}
 }
+
+/* ===== UI perfection audit fixes (24 Dec, 8 UI engineers, measured) ===== */
+/* Layout: dashboard mini row was touching the India row (0px gap) */
+.dash-row{margin-bottom:16px}
+/* Box: orchard photo stretched the whole mini row to 348px (ghost space in
+   Library/Sleep/Breathe/Life-balance/Consistency). Cap photo to card width. */
+.mini .art{width:100%}
+.orchard-photo{width:100%;max-width:100%;aspect-ratio:4/3}
+.dash-row .mini{min-height:0}
+/* Alignment: mini card heads wrapped to 2 lines (63-67px vs 44px neighbours) */
+.mini .card-head h2{font-size:1.12rem;white-space:nowrap}
+.mini .card-head .sub{white-space:nowrap}
+/* Ghost space: India-row + exam cards forced 196px with 38-47px empty bottom */
+.india-row .mini{min-height:172px}
+.exam-card{min-height:0}
+/* Components: small buttons/icon buttons were 31-34px tall on desktop */
+.btn.small{min-height:36px;padding-top:8px;padding-bottom:8px}
+.icon-btn{width:36px;height:36px}
+.tabs button{min-height:36px}
+.day-toggle button{height:36px}
+.chip{padding-top:6px;padding-bottom:6px}
+.checkbox{width:28px;height:28px;flex-basis:28px}
+/* Sidebar: expanded nav needed 665px in 578px at 950px-tall window, cutting
+   Focus/Reset/Settings behind the account card. Compact on short windows. */
+@media(min-width:701px) and (max-height:1080px){
+  .rail.glass-sidebar{gap:8px;padding-top:14px}
+  .rail.glass-sidebar .quick-add{height:44px}
+  .rail-open-btn{min-height:42px}
+  .rail-search{height:38px}
+  .nav-group{margin-bottom:7px}
+  .nav-group-label{padding:4px 12px 3px}
+  .rail.glass-sidebar .nav-btn{height:37px}
+  .account-card{padding:9px 12px}
+}
+/* Mobile banner: sun/moon toggle overlapped the greeting; bloom pill wrapped */
+@media(max-width:560px){
+  .banner .inner{padding:22px 18px}
+  .banner h1{padding-right:92px}
+  .bloom-pill{min-width:0;display:block}
+}
+/* Responsive: goal/vision/exam grids align rows instead of uneven column gaps */
+.cols-3{align-items:stretch}
+.cols-3>.card{display:flex;flex-direction:column}
+/* distribute equal-height mini card content instead of empty bottom ghost space */
+.dash-row .mini>*:last-child,.india-row .mini>*:last-child{margin-top:auto}
+.dash-row .mini .balance-row{margin:11px 0}
+button.chip{min-height:32px}
+.dash-row .mini>*:last-child,.india-row .mini>*:last-child{margin-top:auto!important}
+.mini .card-head h2,.mini .card-head .sub{overflow:hidden;text-overflow:ellipsis}
+
+#opening{overflow:hidden}
+body{overflow-x:clip}
+.cols-3>.card{min-width:0}
+.goal-card>*:last-child,.vision-card>*:last-child{margin-top:auto}
+#opening .opening-photo{inset:0;width:100%;height:100%}
+.exam-card .card-head h2,.exam-card .card-head .sub{white-space:normal}
+.exam-card .icon-btn{flex:0 0 36px}
+.mini .icon-btn{flex:0 0 36px}
+.mini .card-head>div{min-width:0}
+.mini .card-head .sub{white-space:normal}
+@media(max-width:560px){.bloom-pill{font-size:.9rem;padding:10px 12px}}
