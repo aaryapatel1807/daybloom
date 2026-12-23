@@ -93,9 +93,15 @@ Photorealistic Indian landscape photos replace the illustrated banner/orchard/op
 
 ## Realistic opening video (23 Dec 2026)
 `public/daybloom-opening.mp4` is the photorealistic opening (real trees, sunrise
-lake, marigolds → dashboard), web encode 1920×1080 H.264 CRF 28, ~2.9 MB,
-faststart. Masters stay outside the repo (too large for git/web autoplay):
+lake, marigolds → dashboard), web encode 1280×720 H.264 CRF 35 (preset
+veryslow), 742 KB, faststart — the largest encode that pushes over the VM's
+SSH proxy (911 KB+ packs disconnect; 1080p CRF 28 / 2.9 MB and 720p CRF 27 /
+1.9 MB encodes were made and frame-checked but could not be pushed).
+Masters stay outside the repo (too large for git/web autoplay):
 4K master (3840×2160, 41 MB) at
 `~/workspace/video-projects/f7ecf047-e9e3-5007-8eea-c50a33c532a1/daybloom-opening-realistic-4k.mp4`,
 native take (1280×720, ~15 Mbps) beside it as
-`daybloom-opening-realistic-native720.mp4`.
+`daybloom-opening-realistic-native720.mp4`, plus the sharper web candidates
+`daybloom-opening-realistic-web1080-crf28.mp4` (2.9 MB) and
+`daybloom-opening-realistic-web720-crf27.mp4` (1.9 MB) for a future
+browser-upload swap.
