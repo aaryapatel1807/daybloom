@@ -904,7 +904,7 @@ document.addEventListener("input",e=>{
   if(el.id==="journal-text"){const t=todayISO();if(!S.journal[t])S.journal[t]={mood:0,text:"",good:["","",""]};
     S.journal[t].text=el.value;save();return}
   if(el.dataset.reset){S.reset[el.dataset.reset]=el.value;save();return}
-  if(el.id==="note-title"){const n=S.notes.find(x=>x.id===noteId);if(n){n.title=el.value;save()}return}
+  if(el.id==="note-title"){const n=S.notes.find(x=>x.id===noteId);if(n){n.title=el.value;const b=$(`.note-list button[data-id="${n.id}"]`);if(b)b.innerHTML=`${esc(n.title||"Untitled")}<br><small class="sub">${TEMPLATES[n.template]||n.template}</small>`;save()}return}
   if(el.id==="note-body"){const n=S.notes.find(x=>x.id===noteId);if(n){n.body=el.value;save()}return}
   if(el.dataset.goalRange){const g=S.goals.find(x=>x.id===el.dataset.goalRange);g.current=+el.value;save();return}
   if(el.dataset.visionRange){const v=S.vision.find(x=>x.id===el.dataset.visionRange);v.progress=+el.value;save();return}
@@ -1206,7 +1206,7 @@ viewDashboard=function(){
     :'<div class="empty">No exams coming 🎉</div>'}</section>
   <section class="card mini hoverable"><div class="card-head"><div><h2>${t("focusH")}</h2>
     <div class="sub">${todayMin} min focused today</div></div>
-    <button class="icon-btn" data-act="nav" data-view="focus">→</button></div>
+    <button class="icon-btn" data-act="nav" data-view="focus" aria-label="Open Focus">→</button></div>
     <div class="art" style="font-size:2.6rem;text-align:center;padding:6px 0">🌱➜🌸</div>
     <button class="btn small" data-act="nav" data-view="focus">▶ Start 25 min</button></section>
   <section class="card mini hoverable"><div class="card-head"><div><h2>Share 💬</h2>

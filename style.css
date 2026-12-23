@@ -744,5 +744,5 @@ input[type="range"]{accent-color:var(--accent)}
 @media(max-width:700px){
   .icon-btn{min-width:38px;min-height:38px}
   .day-toggle button{min-width:38px;min-height:36px}
-  .btn.small{min-height:36px;white-space:nowrap}
+  .btn.small{min-height:38px!important;padding-top:8px;padding-bottom:8px;white-space:nowrap}
 }
