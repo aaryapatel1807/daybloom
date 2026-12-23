@@ -275,8 +275,8 @@ function viewDashboard(){
   const done=doneCount(),total=HABIT_DEFS.length,book=S.books.find(b=>b.page<b.total)||S.books[0];
   return `
   <section class="banner">${bannerScene()}
-    <div class="day-toggle"><button data-act="set-evening" data-v="0" class="${S.evening?"":"active"}" title="Morning">☀️</button>
-    <button data-act="set-evening" data-v="1" class="${S.evening?"active":""}" title="Evening">🌙</button></div>
+    <div class="day-toggle"><button data-act="set-evening" data-v="0" class="${S.evening?"":"active"}" title="Morning" aria-label="Morning mode">☀️</button>
+    <button data-act="set-evening" data-v="1" class="${S.evening?"active":""}" title="Evening" aria-label="Evening mode">🌙</button></div>
     <div class="inner"><div class="kicker">✿ ${DAYS[new Date().getDay()]} vibes</div>
       <h1>${greeting()}, ${esc(S.name)}</h1><div class="date">📅 ${fmtDate(todayISO())}</div>
       <div class="bloom-pill">🪷 <b>${done} of ${total} blooming today</b> · ${S.xp} XP · Level ${level()}
@@ -284,10 +284,10 @@ function viewDashboard(){
     </div></section>
   <div class="dash-top">
     <section class="card"><div class="card-head"><div><h2>Habits 🌿</h2><div class="sub">Small steps, blooming daily — tap a tile to log</div></div>
-      <button class="btn ghost small" data-act="nav" data-view="daily">Today's page →</button></div>
+      <button class="btn ghost small" data-act="nav" data-view="daily" style="white-space:nowrap;flex-shrink:0">Today's page →</button></div>
       <div class="habit-grid">${HABIT_DEFS.map(habitTile).join("")}</div></section>
     <section class="card water-card"><div class="card-head"><h2>Drink water 💧</h2>
-      <button class="icon-btn" data-act="water-minus" title="Remove a glass">−</button></div>
+      <button class="icon-btn" data-act="water-minus" title="Remove a glass" aria-label="Remove a glass">−</button></div>
       <div class="glass-wrap">${waterGlass()}</div>
       <div class="water-count">${S.habits.water||0} <small>of 8</small></div><div class="sub">glasses</div>
       <div class="water-dots">${Array.from({length:8},(_,i)=>`<i class="${i<(S.habits.water||0)?"on":""}"></i>`).join("")}</div>
@@ -295,7 +295,7 @@ function viewDashboard(){
   </div>
   <div class="dash-row">
     <section class="card mini hoverable"><div class="card-head"><div><h2>Library</h2><div class="sub">Currently reading</div></div>
-      <button class="icon-btn" data-act="nav" data-view="library">→</button></div>
+      <button class="icon-btn" data-act="nav" data-view="library" aria-label="Open Library">→</button></div>
       <div class="art"><div class="shelf">${S.books.map((b,i)=>`<span class="spine" data-act="nav" data-view="library" title="${esc(b.title)}"
         style="height:${58+(i*13)%26}px;background:${b.color}"></span>`).join("")}</div></div>
       ${book?`<b>${esc(book.title)}</b><div class="sub">${esc(book.author)} · ${book.page} of ${book.total} pages</div>
@@ -317,7 +317,7 @@ function viewDashboard(){
       <div style="padding-top:8px">${consistencyHeat()}</div>
       <div class="sub" style="margin-top:10px">🔥 Keep the garden growing</div></section>
     <section class="card mini hoverable"><div class="card-head"><div><h2>Orchard</h2><div class="sub">${clamp(doneCount()*2+Math.floor(level()/2),0,18)} fruits ripe</div></div>
-      <button class="icon-btn" data-act="nav" data-view="goals">→</button></div>
+      <button class="icon-btn" data-act="nav" data-view="goals" aria-label="Open Goals">→</button></div>
       <div class="art">${orchardSVG()}</div></section>
   </div>`;
 }
@@ -362,9 +362,9 @@ function viewCalendar(){
   const weekEvents=S.events.filter(e=>e.date>=mondayOf(todayISO())&&e.date<=addDays(mondayOf(todayISO()),6));
   return head("Calendar 📅",fmtDate(calCursor),`
     <div class="tabs">${["day","week","month","year"].map(m=>`<button class="${calMode===m?"active":""}" data-act="cal-mode" data-mode="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join("")}</div>`)
-  +`<div class="topbar"><button class="icon-btn" data-act="cal-shift" data-n="-1">‹</button>
+  +`<div class="topbar"><button class="icon-btn" data-act="cal-shift" data-n="-1" aria-label="Previous period">‹</button>
      <button class="btn ghost small" data-act="cal-today">Today</button>
-     <button class="icon-btn" data-act="cal-shift" data-n="1">›</button>
+     <button class="icon-btn" data-act="cal-shift" data-n="1" aria-label="Next period">›</button>
      <span class="chip">${MONTHS[cur.getMonth()]} ${cur.getFullYear()}</span></div>
   <div class="cal-layout"><section class="card">${body}</section>
   <div class="grid">
@@ -1057,9 +1057,9 @@ function viewStudy(){
        <div class="sub">Syllabus ${s.progress}% · 🔥 ${s.streak} day revision streak</div>
        <div class="bar" style="margin:7px 0"><i style="width:${s.progress}%;background:${s.color}"></i></div>
        <input type="range" min="0" max="100" value="${s.progress}" data-subject-range="${s.id}" aria-label="${esc(s.name)} syllabus progress"></div>
-     <div style="display:flex;flex-direction:column;gap:6px">
+     <div style="display:flex;flex-direction:row;align-items:center;gap:6px;flex-shrink:0">
        <button class="btn ${s.lastRev===td?"ghost":""} small" data-act="revise" data-id="${s.id}">${s.lastRev===td?"✓ Revised":"↻ Revise"}</button>
-       <button class="icon-btn" data-act="subject-del" data-id="${s.id}" title="Remove subject">×</button></div>
+       <button class="icon-btn" data-act="subject-del" data-id="${s.id}" title="Remove subject" aria-label="Remove subject">×</button></div>
    </div>`).join("")||'<div class="empty">Add your first subject below</div>'}</div>
    <form id="subject-form" class="form-row" style="margin-top:12px">
      <div style="flex:2"><input name="name" placeholder="Subject (e.g. Compiler Design)" required></div>
@@ -1069,7 +1069,7 @@ function viewStudy(){
    ${[...st.timetable].sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.time.localeCompare(b.time))
      .map(x=>`<div class="task-item"><span class="chip">${esc(x.day.slice(0,3))} ${esc(x.time)}</span>
        <span class="grow"><b>${esc(x.subject)}</b> <span class="sub">· ${x.mins} min</span></span>
-       <button class="icon-btn" data-act="slot-del" data-id="${x.id}" title="Delete slot">×</button></div>`).join("")
+       <button class="icon-btn" data-act="slot-del" data-id="${x.id}" title="Delete slot" aria-label="Delete slot">×</button></div>`).join("")
      ||'<div class="empty">No slots yet</div>'}</div>
    <form id="slot-form" class="form-row" style="margin-top:12px">
      <div><select name="day">${DAYS.slice(1).concat(DAYS[0]).map(d=>`<option>${d}</option>`).join("")}</select></div>
@@ -1082,7 +1082,7 @@ function viewStudy(){
    ${assigns.map(a=>{const d=daysUntil(a.due),over=!a.done&&d<0;return `<div class="task-item ${a.done?"done":""} ${over?"overdue":""}">
      <button class="checkbox ${a.done?"on":""}" data-act="assign-toggle" data-id="${a.id}">${a.done?"✓":""}</button>
      <span class="grow"><b>${esc(a.title)}</b><br><span class="sub">${esc(a.subject)} · due ${fmtDate(a.due)}${over?` · <b style="color:#c25e5e">${Math.abs(d)}d overdue ⚠️</b>`:!a.done&&d===0?" · due today!":!a.done?` · ${d}d left`:" · done 🎉"}</span></span>
-     <button class="icon-btn" data-act="assign-del" data-id="${a.id}" title="Delete">×</button></div>`}).join("")
+     <button class="icon-btn" data-act="assign-del" data-id="${a.id}" title="Delete" aria-label="Delete assignment">×</button></div>`}).join("")
      ||'<div class="empty">No assignments — enjoy! 🌤️</div>'}</div>
    <form id="assign-form" class="grid" style="gap:10px;margin-top:12px">
      <input name="title" placeholder="Assignment title" required>
@@ -1193,14 +1193,14 @@ viewDashboard=function(){
  return _viewDashboard()+`<div class="dash-row india-row">
   <section class="card mini hoverable festival-card"><div class="card-head"><div><h2>${t("festival")} 🪔</h2>
     <div class="sub">Indian festivals & holidays</div></div>
-    <button class="icon-btn" data-act="nav" data-view="calendar">→</button></div>
+    <button class="icon-btn" data-act="nav" data-view="calendar" aria-label="Open Calendar">→</button></div>
     ${nf?`<div class="festival-big">${nf[2]} ${esc(nf[1])}${nf[3]?" ~":""}</div>
     <div class="sub">${fmtDate(nf[0])} · <b>${daysUntil(nf[0])===0?"today! 🎉":"in "+daysUntil(nf[0])+" days"}</b></div>
     <div class="bar" style="margin-top:10px"><i style="width:${clamp(100-daysUntil(nf[0])*2,6,100)}%;background:linear-gradient(90deg,#f2a93b,#d96c1e)"></i></div>`
     :'<div class="empty">—</div>'}</section>
   <section class="card mini hoverable"><div class="card-head"><div><h2>${t("studyH")}</h2>
     <div class="sub">${dueSoon} assignment${dueSoon===1?"":"s"} due in 3 days</div></div>
-    <button class="icon-btn" data-act="nav" data-view="study">→</button></div>
+    <button class="icon-btn" data-act="nav" data-view="study" aria-label="Open Study">→</button></div>
     ${nextExam?`<b>${esc(nextExam.title)}</b><div class="sub">${esc(nextExam.subject)} · ${daysUntil(nextExam.date)} days left 📝</div>
     <div class="bar" style="margin-top:10px"><i style="width:${clamp(100-daysUntil(nextExam.date)*3,4,100)}%"></i></div>`
     :'<div class="empty">No exams coming 🎉</div>'}</section>

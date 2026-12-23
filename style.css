@@ -736,3 +736,13 @@ body.evening .rail-search input{background:transparent}
   .tabs{flex-wrap:wrap}
   main{overflow-x:clip}
 }
+
+/* Round 1 a11y + polish fixes (zero redesign) */
+.view-head p{color:color-mix(in srgb,var(--ink) 78%,var(--muted));text-shadow:0 1px 10px rgba(255,252,245,.88)}
+body.evening .view-head p{color:rgba(244,238,255,.84);text-shadow:0 1px 10px rgba(18,14,32,.9)}
+input[type="range"]{accent-color:var(--accent)}
+@media(max-width:700px){
+  .icon-btn{min-width:38px;min-height:38px}
+  .day-toggle button{min-width:38px;min-height:36px}
+  .btn.small{min-height:36px;white-space:nowrap}
+}

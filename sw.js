@@ -15,8 +15,8 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
-  const isMedia = /\.(webp|png|jpg|jpeg|mp4|svg)$/.test(url.pathname);
+  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/") || url.pathname.endsWith(".mp4")) return;
+  const isMedia = /\.(webp|png|jpg|jpeg|svg)$/.test(url.pathname);
   if (isMedia) {
     e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {
       const copy = r.clone();

@@ -42,9 +42,11 @@ const store = {
     return fileDB().users[id] || null;
   },
   async getUserByEmail(email) {
-    if (pg()) { await pgReady; const r = await pool.query("SELECT * FROM daybloom_users WHERE email=$1", [email]);
+    const norm = String(email || "").trim().toLowerCase();
+    if (!norm) return null;
+    if (pg()) { await pgReady; const r = await pool.query("SELECT * FROM daybloom_users WHERE LOWER(email)=$1 LIMIT 1", [norm]);
       return r.rows[0] ? { id: r.rows[0].id, email: r.rows[0].email, name: r.rows[0].name, passHash: r.rows[0].pass_hash } : null; }
-    return Object.values(fileDB().users).find(u => u.email === email) || null;
+    return Object.values(fileDB().users).find(u => String(u.email || "").trim().toLowerCase() === norm) || null;
   },
   async putUser(u) {
     if (pg()) { await pgReady;
@@ -123,10 +125,13 @@ function computeStats(S) {
     bestStreak: Math.max(0, ...Object.values(S.streaks || {})),
     streaks: S.streaks || {},
     goalsAvgPct: (S.goals || []).length
-      ? Math.round(S.goals.reduce((a, g) => a + (g.target > 0 ? Math.min(Math.max(g.current / g.target, 0), 1) : 0), 0) / S.goals.length * 100) : 0,
-    goalsDone: (S.goals || []).filter(g => g.current >= g.target).length,
-    booksFinished: (S.books || []).filter(b => b.page >= b.total).length,
-    pagesRead: (S.books || []).reduce((a, b) => a + b.page, 0),
+      ? Math.round(S.goals.reduce((a, g) => {
+          const t = Number(g.target) || 0, c = Number(g.current) || 0;
+          return a + (t > 0 ? Math.min(Math.max(c / t, 0), 1) : 0);
+        }, 0) / S.goals.length * 100) : 0,
+    goalsDone: (S.goals || []).filter(g => (Number(g.target) || 0) > 0 && (Number(g.current) || 0) >= Number(g.target)).length,
+    booksFinished: (S.books || []).filter(b => (Number(b.total) || 0) > 0 && (Number(b.page) || 0) >= Number(b.total)).length,
+    pagesRead: (S.books || []).reduce((a, b) => a + Math.max(0, Number(b.page) || 0), 0),
     spentThisMonth: monthTx.filter(x => x.amount < 0).reduce((a, x) => a - x.amount, 0),
     incomeThisMonth: monthTx.filter(x => x.amount > 0).reduce((a, x) => a + x.amount, 0),
     spentByCategory: spentByCat,
@@ -154,7 +159,13 @@ function readBody(req) {
     req.on("data", c => { size += c.length;
       if (size > 2e6) { const e = new Error("payload too large"); e.code = 413; reject(e); req.destroy(); return; }
       data += c; });
-    req.on("end", () => { try { resolve(data ? JSON.parse(data) : {}); }
+    req.on("end", () => { try {
+        const parsed = data ? JSON.parse(data) : {};
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          const e = new Error("JSON object body required"); e.code = 400; reject(e); return;
+        }
+        resolve(parsed);
+      }
       catch { const e = new Error("invalid JSON body"); e.code = 400; reject(e); } });
     req.on("error", reject);
   });
@@ -173,24 +184,28 @@ async function handler(req, res) {
     if (p === "/api/auth/guest" && req.method === "POST") {
       const { deviceId, name } = await readBody(req);
       if (!deviceId || String(deviceId).length < 8) return send(res, 400, { error: "deviceId required" });
+      const cleanName = String(name || "").trim().slice(0, 80) || "Guest";
       const id = "guest_" + crypto.createHash("sha256").update(String(deviceId)).digest("hex").slice(0, 24);
-      if (!(await store.getUser(id))) await store.putUser({ id, name: name || "Guest" });
-      return send(res, 200, { token: sign(id), user: { id, name: name || "Guest", guest: true } });
+      if (!(await store.getUser(id))) await store.putUser({ id, name: cleanName });
+      return send(res, 200, { token: sign(id), user: { id, name: cleanName, guest: true } });
     }
     if (p === "/api/auth/register" && req.method === "POST") {
       const { email, password, name } = await readBody(req);
-      if (!email || typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      const normEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+      if (!normEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normEmail)
           || typeof password !== "string" || password.length < 8)
         return send(res, 400, { error: "valid email + password (8+ chars) required" });
-      if (await store.getUserByEmail(email)) return send(res, 409, { error: "account already exists" });
+      if (await store.getUserByEmail(normEmail)) return send(res, 409, { error: "account already exists" });
+      const cleanName = String(name || "").trim().slice(0, 80) || normEmail.split("@")[0];
       const id = "user_" + crypto.randomBytes(12).toString("hex");
-      await store.putUser({ id, email, name: name || email.split("@")[0], passHash: hashPass(password) });
-      return send(res, 201, { token: sign(id), user: { id, email, name: name || email.split("@")[0] } });
+      await store.putUser({ id, email: normEmail, name: cleanName, passHash: hashPass(password) });
+      return send(res, 201, { token: sign(id), user: { id, email: normEmail, name: cleanName } });
     }
     if (p === "/api/auth/login" && req.method === "POST") {
       const { email, password } = await readBody(req);
-      const u = email && await store.getUserByEmail(email);
-      if (!u || !checkPass(password || "", u.passHash)) return send(res, 401, { error: "invalid credentials" });
+      const normEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+      const u = normEmail && await store.getUserByEmail(normEmail);
+      if (!u || !checkPass(typeof password === "string" ? password : "", u.passHash)) return send(res, 401, { error: "invalid credentials" });
       return send(res, 200, { token: sign(u.id), user: { id: u.id, email: u.email, name: u.name } });
     }
 

@@ -48,3 +48,46 @@ test("frontend is served", async () => {
   assert.equal(r.status, 200);
   assert.match(await r.text(), /DayBloom/);
 });
+test("non-object JSON body rejected with 400 (not 500)", async () => {
+  const loginNull = await fetch(base + "/api/auth/login", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: "null"
+  });
+  assert.equal(loginNull.status, 400);
+  const stateNull = await fetch(base + "/api/state", {
+    method: "PUT", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: "null"
+  });
+  assert.equal(stateNull.status, 400);
+});
+test("case-insensitive email duplicate register & login + stats edge guards", async () => {
+  const em = `ci-test-${Date.now()}@example.test`;
+  const r1 = await call("/api/auth/register", { method: "POST",
+    body: JSON.stringify({ email: em, password: "Password!123", name: "CI Tester" }) });
+  assert.equal(r1.status, 201);
+  const r2 = await call("/api/auth/register", { method: "POST",
+    body: JSON.stringify({ email: em.toUpperCase(), password: "Password!123", name: "Dup" }) });
+  assert.equal(r2.status, 409);
+  const l1 = await call("/api/auth/login", { method: "POST",
+    body: JSON.stringify({ email: em.toUpperCase(), password: "Password!123" }) });
+  assert.equal(l1.status, 200);
+  // Seed edge-case goal (target=0) and book (missing page, total=0)
+  const edgeState = {
+    habits: {},
+    goals: [{ current: 0, target: 0 }, { current: 5, target: 5 }],
+    books: [{ total: 0 }, { page: 50, total: 100 }],
+  };
+  await fetch(base + "/api/state", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + r1.body.token },
+    body: JSON.stringify({ state: edgeState }),
+  });
+  const stRes = await fetch(base + "/api/stats", {
+    headers: { Authorization: "Bearer " + r1.body.token },
+  });
+  const st = (await stRes.json()).stats;
+  assert.equal(st.goalsDone, 1);
+  assert.equal(st.pagesRead, 50);
+  assert.equal(st.booksFinished, 0);
+  await fetch(base + "/api/account", {
+    method: "DELETE", headers: { Authorization: "Bearer " + r1.body.token },
+  });
+});
