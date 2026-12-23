@@ -53,9 +53,10 @@ test/api.test.js                  API tests (npm test)
 **Live (23 Dec 2026): https://flying-tungsten-2eyp92t.tmp.now** — Vercel
 temporary deployment of the app exactly as built (Marigold + Indian touch, no
 UI change). Temporary deployments expire ~59 minutes after creation unless
-claimed into Aarya's Vercel account. Permanent route: claim it, or create
-GitHub repo `aaryapatel1807/daybloom`, push this folder, import as Vercel
-project `daybloom`, and set `DATABASE_URL` (free Neon Postgres) + `JWT_SECRET`
+claimed into Aarya's Vercel account. Repo: https://github.com/aaryapatel1807/daybloom
+(pushed 23 Dec 2026). Permanent route: import that repo as Vercel project
+`daybloom` (connector project-creation returned 403, so this is a dashboard
+step), and set `DATABASE_URL` (free Neon Postgres) + `JWT_SECRET`
 env vars. Until then the API uses an ephemeral file store and the browser
 localStorage cache is the durable copy. Test loop report:
 `../TEST-LOOP-REPORT.md` (5 personas, round 2 clean 62/62).
