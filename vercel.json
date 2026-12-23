@@ -1,0 +1,40 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ],
+      "source": "/(.*)"
+    },
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ],
+      "source": "/public/(.*)"
+    }
+  ],
+  "rewrites": [
+    {
+      "destination": "/api/index.js",
+      "source": "/api/(.*)"
+    }
+  ],
+  "framework": null,
+  "buildCommand": "mkdir -p dist/public && cp index.html app.js style.css dist/ && cp public/daybloom-opening.mp4 public/daybloom-opening-poster.png dist/public/",
+  "outputDirectory": "dist"
+}
