@@ -147,15 +147,58 @@ const THEMES={sage:["#7d9b6a","#a8c686"],peach:["#d98a4e","#f6c9a0"],sky:["#5b8f
 function applyTheme(){const[a,b]=THEMES[S.theme]||THEMES.sage;
   document.documentElement.style.setProperty("--accent",a);document.documentElement.style.setProperty("--accent2",b);
   document.body.classList.toggle("evening",!!S.evening)}
+/* Liquid Glass Expandable Sidebar (approved mockup 23 Dec; pattern inspired by
+   21st.dev, rebuilt in DayBloom vanilla JS/CSS) */
+let railExpanded=true;
+try{railExpanded=localStorage.getItem("daybloom-rail")!=="collapsed"}catch(e){}
+const NAV_GROUPS=[
+  ["groupPlan",["dashboard","calendar","daily","goals"]],
+  ["groupLife",["journal","library","money","vision","notes"]],
+  ["groupGrow",["study","focus","reset","settings"]],
+];
+function navBtn(id){
+  const item=NAV.find(n=>n[0]===id);if(!item)return "";
+  const[,label,path]=item;
+  return `<button class="nav-btn ${view===id?"active":""}" data-act="nav" data-view="${id}" data-label="${label.toLowerCase()}" title="${label}" aria-label="${label}" ${view===id?'aria-current="page"':""}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg><span>${label}</span></button>`;
+}
 function render(){
   applyTheme();
-  const rail=`<aside class="rail">
-    <div class="logo" title="DayBloom"><svg viewBox="0 0 100 100"><path d="M50 82V50M50 50c0-16 11-25 27-25 0 16-11 25-27 25zm0 9c0-13-10-21-24-21 0 13 10 21 24 21z" stroke="#fff8ec" stroke-width="7" fill="none" stroke-linecap="round"/></svg></div>
-    <button class="quick-add" data-act="focus-capture" title="Quick capture" aria-label="Quick capture">+</button>
-    ${NAV.map(([id,label,path])=>`<button class="nav-btn ${view===id?"active":""}" data-act="nav" data-view="${id}" title="${label}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${path}</svg><span>${label}</span></button>`).join("")}
-    <div class="spacer"></div>
-    <button class="level-badge" data-act="nav" data-view="goals" title="${S.xp} XP"><b>Lv. ${level()}</b>blooming</button>
+  const bestStreak=Math.max(0,...Object.values(S.streaks||{}));
+  const xpPct=Math.round((S.xp%200)/200*100);
+  const rail=`<aside class="rail glass-sidebar ${railExpanded?"expanded":"collapsed"}" aria-label="Primary">
+    <div class="glass-head">
+      <button class="logo" data-act="rail-toggle" title="DayBloom — ${railExpanded?"collapse":"expand"} sidebar"
+        aria-label="${railExpanded?"Collapse":"Expand"} sidebar" aria-expanded="${railExpanded}">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 82V50M50 50c0-16 11-25 27-25 0 16-11 25-27 25zm0 9c0-13-10-21-24-21 0 13 10 21 24 21z" stroke="#fff8ec" stroke-width="7" fill="none" stroke-linecap="round"/></svg></button>
+      <span class="brand serif" aria-hidden="true">DayBloom</span>
+      <button class="rail-chevron" data-act="rail-toggle" aria-label="${railExpanded?"Collapse":"Expand"} sidebar" aria-expanded="${railExpanded}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
+    </div>
+    <button class="quick-add" data-act="focus-capture" title="Quick capture" aria-label="Quick capture">
+      <span class="qa-plus" aria-hidden="true">+</span><span class="qa-label">${t("quickCapture")}</span></button>
+    <label class="rail-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+      <input id="rail-search-input" type="search" placeholder="${t("searchNav")}" aria-label="${t("searchNav")}" autocomplete="off">
+      <kbd aria-hidden="true">⌘K</kbd>
+    </label>
+    <nav class="rail-nav" aria-label="DayBloom sections">
+      ${NAV_GROUPS.map(([g,ids])=>`<div class="nav-group" data-group="${g}">
+        <div class="nav-group-label" aria-hidden="true">${t(g)}</div>
+        ${ids.map(navBtn).join("")}
+      </div>`).join("")}
+      <div class="nav-empty" hidden>${t("searchEmpty")}</div>
+    </nav>
+    <button class="account-card" data-act="nav" data-view="goals" title="${S.xp} XP — ${t("goals")}" aria-label="${esc(S.name||"Aarya")}, Lv. ${level()} ${t("blooming")}, ${bestStreak} ${t("dayStreak")}">
+      <span class="avatar" aria-hidden="true">${esc((S.name||"A").trim().charAt(0).toUpperCase()||"A")}</span>
+      <span class="account-meta">
+        <b class="account-name">${esc(S.name||"Aarya")}</b>
+        <span class="account-level">Lv. ${level()} ${t("blooming")}</span>
+        <span class="account-bar" aria-hidden="true"><i style="width:${xpPct}%"></i></span>
+      </span>
+      <span class="account-streak" aria-hidden="true"><span class="flame">🔥</span><b>${bestStreak}</b><small>${t("dayStreak")}</small></span>
+      <span class="level-badge-mini" aria-hidden="true">Lv. ${level()}</span>
+    </button>
   </aside>`;
   const capture=`<div class="topbar">
     <form class="capture" id="capture-form"><span aria-hidden="true">✿</span>
@@ -716,6 +759,13 @@ document.addEventListener("click",e=>{
   const act=el.dataset.act,id=el.dataset.id;
   const acts={
     "nav":()=>go(el.dataset.view),
+    "rail-toggle":()=>{railExpanded=!railExpanded;
+      try{localStorage.setItem("daybloom-rail",railExpanded?"expanded":"collapsed")}catch(e){}
+      const rail=document.querySelector(".glass-sidebar");
+      if(rail){rail.classList.toggle("expanded",railExpanded);rail.classList.toggle("collapsed",!railExpanded);
+        rail.querySelectorAll("[aria-expanded]").forEach(b=>{
+          b.setAttribute("aria-expanded",String(railExpanded));
+          b.setAttribute("aria-label",(railExpanded?"Collapse":"Expand")+" sidebar")})}},
     "focus-capture":()=>{$("#capture-input")?.focus();$("#capture-input")?.scrollIntoView({behavior:"smooth",block:"center"})},
     "toggle-evening":()=>{S.evening=!S.evening;save();render();toast(S.evening?"🌙 Evening mode":"☀️ Morning mode")},
     "set-evening":()=>{S.evening=el.dataset.v==="1";save();render()},
@@ -872,13 +922,13 @@ applyTheme=function(){_applyTheme();document.body.classList.toggle("theme-marigo
 const I18N={
  en:{dashboard:"Home",calendar:"Calendar",daily:"Day",goals:"Goals",study:"Study",focus:"Focus",journal:"Journal",library:"Library",money:"Money",vision:"Vision",notes:"Notes",reset:"Reset",settings:"Settings",
   morning:"Good morning",afternoon:"Good afternoon",evening:"Good evening",habits:"Habits 🌿",water:"Drink water 💧",libraryH:"Library",sleep:"Sleep",breathe:"Breathe",balance:"Life balance",consistency:"Consistency",orchard:"Orchard",
-  add:"Add",eveningBtn:"🌙 Evening",morningBtn:"☀️ Morning",capture:"Quick capture — try “spent 50 on chai via upi”, “gym tomorrow 6pm”…",share:"Share my day",festival:"Next festival",studyH:"Study 📚",focusH:"Focus timer 🎯"},
+  quickCapture:"Quick capture",searchNav:"Search",searchEmpty:"No matches 🌿",groupPlan:"PLAN",groupLife:"LIFE",groupGrow:"GROW",blooming:"blooming",dayStreak:"day streak",add:"Add",eveningBtn:"🌙 Evening",morningBtn:"☀️ Morning",capture:"Quick capture — try “spent 50 on chai via upi”, “gym tomorrow 6pm”…",share:"Share my day",festival:"Next festival",studyH:"Study 📚",focusH:"Focus timer 🎯"},
  hi:{dashboard:"घर",calendar:"कैलेंडर",daily:"दिन",goals:"लक्ष्य",study:"पढ़ाई",focus:"ध्यान",journal:"डायरी",library:"पुस्तकालय",money:"पैसे",vision:"सपने",notes:"नोट्स",reset:"रीसेट",settings:"सेटिंग्स",
   morning:"सुप्रभात",afternoon:"नमस्ते",evening:"शुभ संध्या",habits:"आदतें 🌿",water:"पानी पियो 💧",libraryH:"पुस्तकालय",sleep:"नींद",breathe:"साँस",balance:"जीवन संतुलन",consistency:"निरंतरता",orchard:"बगीचा",
-  add:"जोड़ें",eveningBtn:"🌙 शाम",morningBtn:"☀️ सुबह",capture:"झटपट लिखें — “spent 50 on chai via upi” आज़माएँ…",share:"मेरा दिन साझा करें",festival:"अगला त्योहार",studyH:"पढ़ाई 📚",focusH:"फोकस टाइमर 🎯"},
+  quickCapture:"झटपट लिखें",searchNav:"खोजें",searchEmpty:"कोई मेल नहीं 🌿",groupPlan:"योजना",groupLife:"जीवन",groupGrow:"विकास",blooming:"खिल रहा है",dayStreak:"दिन की लड़ी",add:"जोड़ें",eveningBtn:"🌙 शाम",morningBtn:"☀️ सुबह",capture:"झटपट लिखें — “spent 50 on chai via upi” आज़माएँ…",share:"मेरा दिन साझा करें",festival:"अगला त्योहार",studyH:"पढ़ाई 📚",focusH:"फोकस टाइमर 🎯"},
  gu:{dashboard:"ઘર",calendar:"કેલેન્ડર",daily:"દિવસ",goals:"લક્ષ્યો",study:"અભ્યાસ",focus:"ધ્યાન",journal:"ડાયરી",library:"પુસ્તકાલય",money:"પૈસા",vision:"સપનાં",notes:"નોંધો",reset:"રીસેટ",settings:"સેટિંગ્સ",
   morning:"સુપ્રભાત",afternoon:"નમસ્તે",evening:"શુભ સાંજ",habits:"આદતો 🌿",water:"પાણી પીઓ 💧",libraryH:"પુસ્તકાલય",sleep:"ઊંઘ",breathe:"શ્વાસ",balance:"જીવન સંતુલન",consistency:"સાતત્ય",orchard:"બગીચો",
-  add:"ઉમેરો",eveningBtn:"🌙 સાંજ",morningBtn:"☀️ સવાર",capture:"ઝડપથી લખો — “spent 50 on chai via upi” અજમાવો…",share:"મારો દિવસ શેર કરો",festival:"આગામી તહેવાર",studyH:"અભ્યાસ 📚",focusH:"ફોકસ ટાઈમર 🎯"}};
+  quickCapture:"ઝડપથી લખો",searchNav:"શોધો",searchEmpty:"કોઈ મેળ નથી 🌿",groupPlan:"યોજના",groupLife:"જીવન",groupGrow:"વિકાસ",blooming:"ખીલી રહ્યું છે",dayStreak:"દિવસની લડી",add:"ઉમેરો",eveningBtn:"🌙 સાંજ",morningBtn:"☀️ સવાર",capture:"ઝડપથી લખો — “spent 50 on chai via upi” અજમાવો…",share:"મારો દિવસ શેર કરો",festival:"આગામી તહેવાર",studyH:"અભ્યાસ 📚",focusH:"ફોકસ ટાઈમર 🎯"}};
 const t=k=>(I18N[S.lang]||I18N.en)[k]||I18N.en[k]||k;
 greeting=function(){const h=new Date().getHours();return h<12?t("morning"):h<17?t("afternoon"):t("evening")};
 
@@ -1243,6 +1293,37 @@ if(_params.get("view")&&VIEWS[_params.get("view")])view=_params.get("view");
 if(_params.get("evening")==="1")S.evening=true;
 render();
 initSync();
+
+/* ---------- Liquid Glass sidebar: live search filter + ⌘K ---------- */
+document.addEventListener("input",e=>{
+  if(e.target.id!=="rail-search-input")return;
+  const q=e.target.value.trim().toLowerCase();let any=false;
+  $$(".glass-sidebar .nav-group").forEach(g=>{
+    let vis=0;
+    g.querySelectorAll(".nav-btn").forEach(b=>{
+      const label=(b.querySelector("span")?.textContent||"").toLowerCase();
+      const hit=!q||label.includes(q)||(b.dataset.label||"").includes(q);
+      b.hidden=!hit;if(hit)vis++;
+    });
+    g.hidden=vis===0;if(vis)any=true;
+  });
+  const empty=document.querySelector(".glass-sidebar .nav-empty");
+  if(empty)empty.hidden=any;
+});
+document.addEventListener("keydown",e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){
+    e.preventDefault();
+    if(!railExpanded)document.querySelector(".rail-chevron")?.click();
+    setTimeout(()=>document.querySelector("#rail-search-input")?.focus(),60);
+  }
+  if(e.target.id==="rail-search-input"&&e.key==="Enter"){
+    const first=document.querySelector(".glass-sidebar .nav-btn:not([hidden])");
+    if(first)first.click();
+  }
+  if(e.target.id==="rail-search-input"&&e.key==="Escape"){
+    e.target.value="";e.target.dispatchEvent(new Event("input",{bubbles:true}));e.target.blur();
+  }
+});
 
 /* ---------- opening scene + living motion (parallax, tilt, glow, magnetic) ---------- */
 (function motionLayer(){

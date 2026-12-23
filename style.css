@@ -521,3 +521,193 @@ body.evening .banner .inner{text-shadow:0 1px 10px rgba(20,16,40,.55)}
 }
 .fruit-dot{width:11px;height:11px;margin:-5px 0 0 -5px;opacity:.92;
   background:radial-gradient(circle at 35% 30%,#ffe3ae,#f59a3c 55%,#cf7414)}
+
+/* ===== Liquid Glass Expandable Sidebar (approved mockup 23 Dec 2026) =====
+   Floating frosted-glass panel over the realistic photo backdrop.
+   Expanded: grouped searchable nav. Collapsed: icon rail. Mobile: bottom bar. */
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:url("public/realistic/banner-morning.webp") center 38%/cover no-repeat;
+  opacity:.34;filter:saturate(1.05)}
+body.evening::before{background-image:url("public/realistic/banner-night.webp");opacity:.30}
+#app{position:relative;z-index:1}
+
+.rail.glass-sidebar{
+  --glass-w:254px;
+  width:var(--glass-w);flex:0 0 var(--glass-w);
+  position:sticky;top:14px;height:calc(100vh - 28px);height:calc(100dvh - 28px);
+  margin:14px 0 14px 14px;padding:18px 14px 14px;gap:10px;align-items:stretch;
+  border-radius:30px;border:1px solid rgba(255,255,255,.65);
+  background:linear-gradient(165deg,rgba(255,253,246,.66),rgba(255,246,230,.42) 46%,rgba(214,238,232,.40));
+  backdrop-filter:blur(22px) saturate(1.65);-webkit-backdrop-filter:blur(22px) saturate(1.65);
+  box-shadow:0 24px 54px rgba(94,64,20,.20),0 4px 14px rgba(94,64,20,.10),
+    inset 0 1px 0 rgba(255,255,255,.9),inset 1px 0 0 rgba(255,255,255,.55),
+    inset 0 -18px 34px rgba(255,255,255,.20);
+  overflow:visible;z-index:40;
+  transition:width .48s cubic-bezier(.22,1,.36,1),flex-basis .48s cubic-bezier(.22,1,.36,1),background .8s;
+}
+.rail.glass-sidebar::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.5),rgba(255,255,255,0) 34%),
+             radial-gradient(circle at 18% 6%,rgba(255,255,255,.55),transparent 42%)}
+body.evening .rail.glass-sidebar{
+  border-color:rgba(255,240,214,.28);
+  background:linear-gradient(165deg,rgba(52,40,74,.72),rgba(38,30,60,.58) 48%,rgba(18,58,60,.52));
+  box-shadow:0 24px 54px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,240,214,.35),
+    inset 1px 0 0 rgba(255,240,214,.18),inset 0 -18px 34px rgba(255,255,255,.05)}
+.rail.glass-sidebar.collapsed{--glass-w:92px;padding-left:10px;padding-right:10px}
+
+.glass-head{position:relative;display:flex;align-items:center;gap:11px;padding:2px 4px 2px 2px;min-height:48px}
+.rail.glass-sidebar .logo{width:46px;height:46px;flex:0 0 46px;margin:0;
+  background:linear-gradient(145deg,#f6a83c,#dd6d16);
+  box-shadow:0 10px 22px rgba(217,108,30,.42),inset 0 1px 0 rgba(255,255,255,.65)}
+.rail.glass-sidebar .brand{font-size:1.52rem;font-weight:700;color:#14532d;letter-spacing:.01em;
+  white-space:nowrap;transition:opacity .3s,transform .4s}
+body.evening .rail.glass-sidebar .brand{color:#fdf0dc}
+.rail-chevron{position:absolute;right:-24px;top:50%;transform:translateY(-50%);
+  width:28px;height:28px;border-radius:50%;display:grid;place-items:center;z-index:5;
+  color:#8a5a28;background:rgba(255,253,246,.88);border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 6px 16px rgba(94,64,20,.22);backdrop-filter:blur(10px);
+  transition:transform .45s cubic-bezier(.22,1,.36,1),background .3s}
+.rail-chevron svg{width:16px;height:16px;transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.rail-chevron:hover{background:#fff}
+.rail.glass-sidebar.collapsed .rail-chevron svg{transform:rotate(180deg)}
+body.evening .rail-chevron{background:rgba(56,44,82,.92);color:#f7cf7d;border-color:rgba(255,240,214,.3)}
+
+.rail.glass-sidebar .quick-add{width:100%;height:48px;border-radius:999px;margin:2px 0 0;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  background:linear-gradient(92deg,#f59a23,#ef7d16 58%,#e56a0d);color:#fff;
+  font-size:1rem;font-weight:900;letter-spacing:.01em;
+  box-shadow:0 12px 26px rgba(231,116,18,.42),inset 0 1px 0 rgba(255,255,255,.65);
+  transition:transform .3s cubic-bezier(.34,1.6,.64,1),box-shadow .3s,width .4s}
+.rail.glass-sidebar .quick-add:hover{transform:translateY(-2px);box-shadow:0 16px 32px rgba(231,116,18,.5),inset 0 1px 0 rgba(255,255,255,.7)}
+.rail.glass-sidebar .qa-plus{font-size:25px;font-weight:300;line-height:1}
+.rail.glass-sidebar .qa-label{white-space:nowrap;transition:opacity .25s}
+
+.rail-search{position:relative;display:flex;align-items:center;gap:8px;margin:0;
+  padding:0 12px;height:42px;border-radius:14px;cursor:text;
+  background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.75);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 4px 12px rgba(94,64,20,.07);
+  transition:opacity .3s,border-color .25s,box-shadow .25s}
+.rail-search:focus-within{border-color:rgba(242,169,59,.85);
+  box-shadow:0 0 0 3px rgba(242,169,59,.28),inset 0 1px 0 rgba(255,255,255,.8)}
+.rail-search svg{width:17px;height:17px;flex:0 0 17px;color:#b07a3a}
+.rail-search input{border:0;background:transparent;padding:0;width:100%;min-width:0;
+  font-weight:700;font-size:.92rem;color:var(--ink);box-shadow:none!important}
+.rail-search kbd{flex:0 0 auto;font:700 .68rem "Nunito Sans",sans-serif;color:var(--muted);
+  background:rgba(255,255,255,.7);border:1px solid var(--line);border-bottom-width:2px;
+  border-radius:6px;padding:2px 6px}
+body.evening .rail-search{background:rgba(255,240,214,.10);border-color:rgba(255,240,214,.22)}
+body.evening .rail-search kbd{background:rgba(255,240,214,.12)}
+
+.rail-nav{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 2px 6px;
+  scrollbar-width:thin;scrollbar-color:rgba(217,140,60,.45) transparent}
+.rail-nav::-webkit-scrollbar{width:5px}
+.rail-nav::-webkit-scrollbar-thumb{background:rgba(217,140,60,.4);border-radius:99px}
+.nav-group{margin-bottom:12px}
+.nav-group[hidden]{display:none}
+.nav-group-label{font-size:.66rem;font-weight:900;letter-spacing:.16em;color:#a9763f;
+  padding:6px 12px 5px;transition:opacity .25s}
+body.evening .nav-group-label{color:#d8b48f}
+
+.rail.glass-sidebar .nav-btn{width:100%;height:42px;border-radius:14px;flex-direction:row;
+  justify-content:flex-start;gap:12px;padding:0 13px;color:#5b4630;font-size:.96rem;
+  transition:background .25s,color .25s,transform .25s,box-shadow .25s}
+.rail.glass-sidebar .nav-btn[hidden]{display:none}
+.rail.glass-sidebar .nav-btn svg{width:20px;height:20px;flex:0 0 20px;color:#7a5a36}
+.rail.glass-sidebar .nav-btn span{font-size:.96rem;font-weight:800;letter-spacing:0;white-space:nowrap;
+  transition:opacity .25s}
+.rail.glass-sidebar .nav-btn:hover{background:rgba(255,255,255,.55);color:var(--ink);transform:translateX(3px)}
+.rail.glass-sidebar .nav-btn.active{
+  background:linear-gradient(92deg,#f7a832,#ef8317 62%,#e56f0e);color:#fff;
+  box-shadow:0 10px 24px rgba(231,116,18,.45),inset 0 1px 0 rgba(255,255,255,.65)}
+.rail.glass-sidebar .nav-btn.active svg{color:#fff}
+body.evening .rail.glass-sidebar .nav-btn{color:#ecdfca}
+body.evening .rail.glass-sidebar .nav-btn svg{color:#d8b48f}
+body.evening .rail.glass-sidebar .nav-btn:hover{background:rgba(255,240,214,.12)}
+body.evening .rail.glass-sidebar .nav-btn.active{color:#fff;background:linear-gradient(92deg,#f2a93b,#dd7a16)}
+.nav-empty{padding:16px 12px;text-align:center;color:var(--muted);font-weight:800;font-size:.88rem}
+
+.account-card{position:relative;display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+  padding:11px 13px;border-radius:20px;overflow:hidden;
+  background:linear-gradient(150deg,rgba(255,255,255,.72),rgba(255,244,222,.5));
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 10px 24px rgba(94,64,20,.13),inset 0 1px 0 rgba(255,255,255,.9);
+  transition:transform .3s,box-shadow .3s}
+.account-card:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(94,64,20,.18),inset 0 1px 0 rgba(255,255,255,.9)}
+body.evening .account-card{background:linear-gradient(150deg,rgba(255,240,214,.16),rgba(255,240,214,.07));
+  border-color:rgba(255,240,214,.26)}
+.account-card .avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;
+  font-family:"Fraunces",Georgia,serif;font-size:1.25rem;font-weight:700;color:#fff;
+  background:linear-gradient(145deg,#2e8b7a,#14532d);
+  box-shadow:0 6px 16px rgba(20,83,45,.35),inset 0 1px 0 rgba(255,255,255,.55);
+  border:2px solid rgba(255,255,255,.85)}
+.account-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;transition:opacity .25s}
+.account-name{font-size:.98rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-level{font-size:.76rem;font-weight:800;color:var(--muted);white-space:nowrap}
+.account-bar{display:block;height:6px;border-radius:99px;margin-top:5px;overflow:hidden;
+  background:rgba(160,120,70,.20)}
+.account-bar i{display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,#f7cf7d,#ef8317);transition:width .7s cubic-bezier(.22,1,.36,1)}
+.account-streak{display:flex;flex-direction:column;align-items:center;line-height:1.05;transition:opacity .25s}
+.account-streak .flame{font-size:1.05rem}
+.account-streak b{font-size:1rem}
+.account-streak small{font-size:.6rem;font-weight:800;color:var(--muted);white-space:nowrap}
+.level-badge-mini{display:none;position:absolute;right:2px;bottom:2px;
+  background:linear-gradient(92deg,#f7a832,#e56f0e);color:#fff;font-size:.62rem;font-weight:900;
+  padding:2px 7px;border-radius:999px;box-shadow:0 4px 10px rgba(231,116,18,.45)}
+
+/* collapsed icon rail */
+.rail.glass-sidebar.collapsed .brand,
+.rail.glass-sidebar.collapsed .qa-label,
+.rail.glass-sidebar.collapsed .rail-search,
+.rail.glass-sidebar.collapsed .nav-group-label,
+.rail.glass-sidebar.collapsed .account-meta,
+.rail.glass-sidebar.collapsed .account-streak{display:none}
+.rail.glass-sidebar.collapsed .glass-head{justify-content:center;padding:2px 0}
+.rail.glass-sidebar.collapsed .quick-add{width:52px;height:52px;border-radius:50%;margin:2px auto 0}
+.rail.glass-sidebar.collapsed .rail-nav{padding-top:6px}
+.rail.glass-sidebar.collapsed .nav-group{margin-bottom:4px}
+.rail.glass-sidebar.collapsed .nav-btn{flex-direction:column;justify-content:center;gap:2px;
+  height:54px;padding:4px 2px;border-radius:17px}
+.rail.glass-sidebar.collapsed .nav-btn span{font-size:.58rem;font-weight:800}
+.rail.glass-sidebar.collapsed .nav-btn:hover{transform:translateY(-2px)}
+.rail.glass-sidebar.collapsed .nav-btn.active{border-radius:50%;width:56px;height:56px;margin:0 auto;
+  box-shadow:0 10px 24px rgba(231,116,18,.55),0 0 0 6px rgba(247,168,50,.22),inset 0 1px 0 rgba(255,255,255,.7)}
+.rail.glass-sidebar.collapsed .account-card{flex-direction:column;padding:10px 4px 14px;border-radius:22px}
+.rail.glass-sidebar.collapsed .level-badge-mini{display:block}
+
+.rail.glass-sidebar button:focus-visible,.rail-search:focus-within{
+  outline:3px solid rgba(242,169,59,.75);outline-offset:2px}
+
+/* mobile: floating glass bottom bar (existing behaviour, glass skin) */
+@media(max-width:700px){
+  .rail.glass-sidebar,.rail.glass-sidebar.collapsed{
+    position:fixed;left:10px;right:10px;bottom:10px;top:auto;
+    width:auto;flex:none;height:76px;margin:0;padding:8px 10px;
+    flex-direction:row;align-items:center;gap:6px;border-radius:26px;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .rail.glass-sidebar::-webkit-scrollbar{display:none}
+  .glass-head,.rail-search,.nav-group-label,.account-card{display:none!important}
+  .rail-nav{display:contents}
+  .nav-group{display:contents}
+  .rail.glass-sidebar .quick-add,.rail.glass-sidebar.collapsed .quick-add{
+    width:48px;height:48px;flex:0 0 48px;border-radius:50%;margin:0 2px}
+  .rail.glass-sidebar .qa-label{display:none}
+  .rail.glass-sidebar .nav-btn,.rail.glass-sidebar.collapsed .nav-btn{
+    flex:0 0 54px;width:54px;height:56px;flex-direction:column;justify-content:center;
+    gap:2px;padding:4px 2px;border-radius:17px}
+  .rail.glass-sidebar .nav-btn span{font-size:.58rem}
+  .rail.glass-sidebar .nav-btn.active,.rail.glass-sidebar.collapsed .nav-btn.active{
+    width:54px;height:56px;border-radius:17px;margin:0}
+  main{padding-bottom:112px}
+}
+@media(prefers-reduced-motion:reduce){
+  .rail.glass-sidebar,.rail-chevron,.rail-chevron svg{transition:none}
+}
+
+/* glass sidebar polish pass */
+.rail.glass-sidebar::before{z-index:0}
+.rail.glass-sidebar>*{position:relative;z-index:1}
+.rail.glass-sidebar .rail-chevron{position:absolute;z-index:5}
+body.evening .rail-search input{background:transparent}
+.rail.glass-sidebar.collapsed .nav-btn{height:50px}
+.rail.glass-sidebar.collapsed .nav-btn.active{width:54px;height:54px}
