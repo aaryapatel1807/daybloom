@@ -725,3 +725,14 @@ body.evening .account-card{background:linear-gradient(150deg,rgba(255,240,214,.1
 body.evening .rail-search input{background:transparent}
 .rail.glass-sidebar.collapsed .nav-btn{height:50px}
 .rail.glass-sidebar.collapsed .nav-btn.active{width:54px;height:54px}
+
+/* detailed-test fixes: mobile overflow (focus/calendar at 390px) */
+.cols-2>*,.cols-3>*,.dash-top>*,.cal-layout>*,.grid>*{min-width:0}
+.card{min-width:0}
+.share-preview{overflow-x:auto;max-width:100%}
+@media(max-width:560px){
+  .topbar .capture{min-width:0;flex:1 1 100%}
+  .form-row>div{min-width:0}
+  .tabs{flex-wrap:wrap}
+  main{overflow-x:clip}
+}

@@ -514,10 +514,12 @@ function viewLibrary(){
     <button class="btn" type="submit">📚 Add to shelf</button></form></section></div>`;
 }
 function viewMoney(){
-  const spent=S.tx.filter(x=>x.amount<0).reduce((a,x)=>a-x.amount,0);
-  const income=S.tx.filter(x=>x.amount>0).reduce((a,x)=>a+x.amount,0);
+  const month=todayISO().slice(0,7);
+  const monthTx=S.tx.filter(x=>(x.date||"").startsWith(month));
+  const spent=monthTx.filter(x=>x.amount<0).reduce((a,x)=>a-x.amount,0);
+  const income=monthTx.filter(x=>x.amount>0).reduce((a,x)=>a+x.amount,0);
   const remaining=S.budget+income-spent;
-  const cats={};S.tx.filter(x=>x.amount<0).forEach(x=>cats[x.cat]=(cats[x.cat]||0)-x.amount);
+  const cats={};monthTx.filter(x=>x.amount<0).forEach(x=>cats[x.cat]=(cats[x.cat]||0)-x.amount);
   const maxCat=Math.max(1,...Object.values(cats));
   return head("Money 💰","A gentle look at the month")
   +`<div class="cols-2"><div class="grid">
@@ -611,7 +613,8 @@ let serverStats=null, syncState="local";
 function localStats(){
   const hist=Object.values(S.history);
   const active=hist.filter(v=>v>0).length;
-  const spent=S.tx.filter(x=>x.amount<0).reduce((a,x)=>a-x.amount,0);
+  const month=todayISO().slice(0,7);
+  const spent=S.tx.filter(x=>x.amount<0&&(x.date||"").startsWith(month)).reduce((a,x)=>a-x.amount,0);
   return {xp:S.xp,level:level(),habitsDoneToday:doneCount(),habitsTotal:HABIT_DEFS.length,
     consistencyPct:hist.length?Math.round(active/hist.length*100):0,
     bestStreak:Math.max(0,...Object.values(S.streaks)),
@@ -658,6 +661,23 @@ function addXP(n,x,y){
   if(x!=null&&!reduced){const f=document.createElement("span");f.className="xp-float";f.textContent=`+${n} XP`;
     f.style.cssText=`left:${x}px;top:${y}px;position:fixed;z-index:120`;$("#fx").appendChild(f);setTimeout(()=>f.remove(),1200)}
 }
+/* XP integrity: XP is paid once per new daily maximum per habit, and once
+   per completed item per day — undo/redo tapping cannot farm XP. */
+function xpOnce(key,n,x,y){
+  const today=todayISO();
+  if(!S.xpOnce||S.xpOnce.date!==today)S.xpOnce={date:today,keys:{}};
+  if(S.xpOnce.keys[key])return false;
+  S.xpOnce.keys[key]=1;addXP(n,x,y);return true;
+}
+function habitXp(id,before,after,target,x,y){
+  const today=todayISO();
+  if(!S.habitXp||S.habitXp.date!==today)S.habitXp={date:today,max:{}};
+  const prevMax=S.habitXp.max[id]||0;
+  if(after>before&&after>prevMax){
+    S.habitXp.max[id]=after;
+    addXP(after>=target&&prevMax<target?20:5,x,y);
+  }
+}
 function logHabit(id,amount,ev){
   const h=habitDef(id),before=S.habits[id]||0;
   let after=amount!=null?amount:before+h.step;
@@ -666,7 +686,7 @@ function logHabit(id,amount,ev){
   S.habits[id]=after;
   const rect=ev?.target?.closest?.(".habit")?.getBoundingClientRect();
   const cx=rect?rect.left+rect.width/2:innerWidth/2, cy=rect?rect.top+30:200;
-  if(after>before){addXP(after>=h.target&&before<h.target?20:5,cx,cy);sparkle(cx,cy)}
+  if(after>before){habitXp(id,before,after,h.target,cx,cy);sparkle(cx,cy)}
   if(id==="read"&&after>before){const b=S.books.find(x=>x.page<x.total);if(b)b.page=clamp(b.page+(after-before),0,b.total)}
   if(id==="sleep")S.sleepHours=after;
   save();render();
@@ -680,7 +700,7 @@ function addWater(delta,ev){
   const before=S.habits.water||0,after=clamp(before+delta,0,12);
   S.habits.water=after;
   if(after>before){const r=$("#water-glass")?.getBoundingClientRect();
-    addXP(after>=8&&before<8?20:5,r?r.left+r.width/2:innerWidth/2,r?r.top+20:200);
+    habitXp("water",before,after,8,r?r.left+r.width/2:innerWidth/2,r?r.top+20:200);
     if(r)sparkle(r.left+r.width/2,r.top+30)}
   save();render();
   const g=$("#water-glass");if(g&&delta>0)g.classList.add("pouring");
@@ -778,8 +798,10 @@ document.addEventListener("click",e=>{
     "water-add":()=>addWater(1,e),
     "water-minus":()=>addWater(-1,e),
     "breathe":()=>{if(breathe.on){stopBreathe();render()}else{breathe.on=true;breathe.cycles=0;render()}},
-    "log-pages":()=>{const b=S.books.find(x=>x.id===id);if(b){b.page=clamp(b.page+10,0,b.total);
-      S.habits.read=clamp((S.habits.read||0)+10,0,40);addXP(5,e.clientX,e.clientY);save();render();
+    "log-pages":()=>{const b=S.books.find(x=>x.id===id);if(b){const beforePage=b.page;b.page=clamp(b.page+10,0,b.total);
+      S.habits.read=clamp((S.habits.read||0)+10,0,40);
+      if(b.page>beforePage)habitXp("book:"+id,beforePage,b.page,b.total,e.clientX,e.clientY);
+      save();render();
       toast(b.page>=b.total?`🎉 Finished “${b.title}”!`:`📖 ${b.page} of ${b.total} pages`)}},
     "cal-mode":()=>{calMode=el.dataset.mode;render()},
     "cal-today":()=>{calCursor=todayISO();render()},
@@ -792,20 +814,24 @@ document.addEventListener("click",e=>{
     "open-month":()=>{const d=parseISO(calCursor);calCursor=iso(new Date(d.getFullYear(),+el.dataset.month,1));calMode="month";render()},
     "quick-event":()=>{calCursor=el.dataset.date;calMode="day";render();toast("📅 Add it in the form →")},
     "del-event":()=>{S.events=S.events.filter(x=>x.id!==id);save();render();toast("Event removed")},
-    "inbox-toggle":()=>{const t=S.inbox.find(x=>x.id===id);t.done=!t.done;if(t.done)addXP(5,e.clientX,e.clientY);save();render()},
+    "inbox-toggle":()=>{const t=S.inbox.find(x=>x.id===id);if(!t)return;t.done=!t.done;if(t.done)xpOnce("inbox:"+id,5,e.clientX,e.clientY);save();render()},
     "inbox-del":()=>{S.inbox=S.inbox.filter(x=>x.id!==id);save();render()},
     "inbox-schedule":()=>{const t=S.inbox.find(x=>x.id===id);
       S.events.push({id:uid(),title:t.title,date:todayISO(),time:"17:00",cat:"Personal"});
       S.inbox=S.inbox.filter(x=>x.id!==id);save();render();toast("📅 Scheduled for today 17:00")},
     "day-shift":()=>{dailyDate=addDays(dailyDate,+el.dataset.n);render()},
     "day-today":()=>{dailyDate=todayISO();render()},
-    "todo-toggle":()=>{const t=dailyEntry(dailyDate).todos.find(x=>x.id===id);t.done=!t.done;
-      if(t.done){addXP(5,e.clientX,e.clientY);sparkle(e.clientX,e.clientY)}save();render()},
+    "todo-toggle":()=>{const t=dailyEntry(dailyDate).todos.find(x=>x.id===id);if(!t)return;t.done=!t.done;
+      if(t.done){xpOnce("todo:"+dailyDate+":"+id,5,e.clientX,e.clientY);sparkle(e.clientX,e.clientY)}save();render()},
     "todo-del":()=>{const en=dailyEntry(dailyDate);en.todos=en.todos.filter(x=>x.id!==id);save();render()},
     "daily-mood":()=>{dailyEntry(dailyDate).mood=+el.dataset.m;save();render()},
-    "journal-mood":()=>{const t=todayISO();S.journal[t].mood=+el.dataset.m;S.moodHist[t]=+el.dataset.m;save();render()},
-    "goal-step":()=>{const g=S.goals.find(x=>x.id===id);
-      g.current=clamp(g.current+(g.target>200?1000:1),0,g.target);addXP(10,e.clientX,e.clientY);save();render();
+    "journal-mood":()=>{const t=todayISO();if(!S.journal[t])S.journal[t]={mood:0,text:"",good:["","",""]};
+      S.journal[t].mood=+el.dataset.m;S.moodHist[t]=+el.dataset.m;save();render()},
+    "goal-step":()=>{const g=S.goals.find(x=>x.id===id);if(!g)return;
+      const before=g.current;
+      g.current=clamp(g.current+(g.target>200?1000:1),0,g.target);
+      if(g.current>before)habitXp("goal:"+id,before,g.current,g.target,e.clientX,e.clientY);
+      save();render();
       if(g.current>=g.target){petalRain();toast("🎉 Goal complete!")}},
     "goal-edit":()=>{editingGoal=id;render();window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})},
     "goal-cancel":()=>{editingGoal=null;render()},
@@ -850,17 +876,19 @@ document.addEventListener("submit",e=>{
   if(f.id==="inbox-form"){S.inbox.push({id:uid(),title:get("title"),done:false});save();render();return}
   if(f.id==="todo-form"){dailyEntry(dailyDate).todos.push({id:uid(),title:get("title"),done:false});save();render();return}
   if(f.id==="goal-form"){const data={title:get("title"),area:get("area"),icon:get("icon")||"🌿",
-      current:+get("current")||0,target:+get("target")||1,unit:get("unit"),next:get("next"),
+      current:Math.max(0,+get("current")||0),target:Math.max(0.01,+get("target")||1),unit:get("unit"),next:get("next"),
       color:["#b9d69b","#f6c9a0","#a9cdea","#cfc3e8","#f3c6c6","#f2dd9b"][S.goals.length%6]};
     if(editingGoal){Object.assign(S.goals.find(x=>x.id===editingGoal),data);editingGoal=null;toast("🎯 Goal saved")}
     else{S.goals.push({id:uid(),...data});toast("🌱 Goal planted")}
     save();render();return}
-  if(f.id==="book-form"){S.books.push({id:uid(),title:get("title"),author:get("author"),
-      total:+get("total")||300,page:+get("page")||0,icon:get("icon")||"📖",
+  if(f.id==="book-form"){const total=Math.max(1,Math.floor(+get("total")||300));
+    S.books.push({id:uid(),title:get("title"),author:get("author"),
+      total,page:clamp(Math.floor(+get("page")||0),0,total),icon:get("icon")||"📖",
       color:["#7d9b6a","#e8a94e","#6b8fc4","#d68a8a","#8a76c4"][S.books.length%5]});save();render();toast("📚 Added to your shelf");return}
-  if(f.id==="tx-form"){S.tx.push({id:uid(),label:get("label"),cat:get("cat"),method:get("method")||"UPI",
-      amount:+get("type")*(+get("amount")||0),date:todayISO()});save();render();toast("💰 Logged");return}
-  if(f.id==="budget-form"){S.budget=+get("budget")||0;save();render();toast("💰 Budget set");return}
+  if(f.id==="tx-form"){const amt=Math.abs(+get("amount")||0);if(!amt){toast("💰 Enter an amount above ₹0");return}
+    S.tx.push({id:uid(),label:get("label"),cat:get("cat"),method:get("method")||"UPI",
+      amount:+get("type")*amt,date:todayISO()});save();render();toast("💰 Logged");return}
+  if(f.id==="budget-form"){S.budget=Math.max(0,+get("budget")||0);save();render();toast("💰 Budget set");return}
   if(f.id==="vision-form"){S.vision.push({id:uid(),title:get("title"),next:get("next"),icon:get("icon")||"✨",
       progress:0,color:["#dcecf7","#fdeeda","#e6f0da","#efe9fa","#fde8e8"][S.vision.length%5]});save();render();return}
   if(f.id==="block-form"){S.reset.blocks.push({id:uid(),title:get("title"),day:get("day")});save();render();return}
@@ -871,8 +899,10 @@ document.addEventListener("input",e=>{
   if(el.dataset.daily){const en=dailyEntry(dailyDate);
     if(el.dataset.daily==="notes")en.notes=el.value;else en[el.dataset.daily][+el.dataset.i]=el.value;save();return}
   if(el.dataset.good!=null&&el.dataset.good!==undefined&&el.hasAttribute("data-good")){
-    S.journal[todayISO()].good[+el.dataset.good]=el.value;save();return}
-  if(el.id==="journal-text"){S.journal[todayISO()].text=el.value;save();return}
+    const t=todayISO();if(!S.journal[t])S.journal[t]={mood:0,text:"",good:["","",""]};
+    S.journal[t].good[+el.dataset.good]=el.value;save();return}
+  if(el.id==="journal-text"){const t=todayISO();if(!S.journal[t])S.journal[t]={mood:0,text:"",good:["","",""]};
+    S.journal[t].text=el.value;save();return}
   if(el.dataset.reset){S.reset[el.dataset.reset]=el.value;save();return}
   if(el.id==="note-title"){const n=S.notes.find(x=>x.id===noteId);if(n){n.title=el.value;save()}return}
   if(el.id==="note-body"){const n=S.notes.find(x=>x.id===noteId);if(n){n.body=el.value;save()}return}
@@ -905,7 +935,8 @@ async function initSync(){
     await api("/api/health");
     if(!authToken){
       let deviceId=localStorage.getItem("daybloom-device");
-      if(!deviceId){deviceId=uid()+uid();localStorage.setItem("daybloom-device",deviceId)}
+      if(!deviceId){deviceId=(crypto.randomUUID?crypto.randomUUID():uid()+uid()+uid());
+        localStorage.setItem("daybloom-device",deviceId)}
       const auth=await api("/api/auth/guest",{method:"POST",body:JSON.stringify({deviceId,name:S.name})});
       authToken=auth.token;localStorage.setItem("daybloom-token",authToken);
     }
@@ -1135,7 +1166,8 @@ function focusTick(){
 }
 function completeFocus(){
  const wasBreak=focus.mode==="break";
- const mins=Math.max(1,Math.round((focus.total-focus.left)/60)||focus.custom);
+ const elapsedSec=Math.max(0,focus.total-focus.left);
+ const mins=Math.max(1,Math.round(elapsedSec/60));
  focus.on=false;clearInterval(focus.timer);
  if(wasBreak){toast("🍃 Break over — ready for another round?");focus.mode="focus";
    focus.total=focus.left=focus.custom*60;render();return}
@@ -1143,8 +1175,9 @@ function completeFocus(){
  S.focus.sessions.push({id:uid(),subject:focus.subject||"Deep work",mins,date:todayISO()});
  S.focus.totalMin+=mins;
  S.habits.deepwork=clamp((S.habits.deepwork||0)+mins,0,240);
- addXP(30,innerWidth/2,220);save();petalRain();sparkle(innerWidth/2,220);
- toast(`🌸 Focus complete! ${mins} min · +30 XP · Deep work habit fed`);
+ const xpGain=clamp(Math.round(30*elapsedSec/Math.max(focus.total,1)),1,30);
+ addXP(xpGain,innerWidth/2,220);save();petalRain();sparkle(innerWidth/2,220);
+ toast(`🌸 Focus complete! ${mins} min · +${xpGain} XP · Deep work habit fed`);
  focus.mode="break";focus.total=focus.left=5*60;
  if(view==="focus")render();else render();
 }
@@ -1242,8 +1275,8 @@ document.addEventListener("click",e=>{
   "subject-del":()=>{st.subjects=st.subjects.filter(x=>x.id!==id);save();render()},
   "slot-del":()=>{st.timetable=st.timetable.filter(x=>x.id!==id);save();render()},
   "assign-del":()=>{st.assignments=st.assignments.filter(x=>x.id!==id);save();render()},
-  "assign-toggle":()=>{const a=st.assignments.find(x=>x.id===id);a.done=!a.done;
-    if(a.done){addXP(15,e.clientX,e.clientY);sparkle(e.clientX,e.clientY);toast("✍️ Assignment done +15 XP")}save();render()},
+  "assign-toggle":()=>{const a=st.assignments.find(x=>x.id===id);if(!a)return;a.done=!a.done;
+    if(a.done){xpOnce("assign:"+id,15,e.clientX,e.clientY);sparkle(e.clientX,e.clientY);toast("✍️ Assignment done +15 XP")}save();render()},
   "revise":()=>{const s=st.subjects.find(x=>x.id===id);const td=todayISO();
     if(s.lastRev===td){toast("🔥 Already revised today — streak safe!");return}
     s.streak=(s.lastRev===addDays(td,-1))?s.streak+1:1;s.lastRev=td;
@@ -1486,3 +1519,8 @@ document.addEventListener("keydown",e=>{
     });
   }
 })();
+
+/* ---------- offline shell (PWA-lite): cache static assets, never /api ---------- */
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+  addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}

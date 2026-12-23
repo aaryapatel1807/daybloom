@@ -79,11 +79,12 @@ function sign(userId) {
   return payload + "." + sig;
 }
 function verify(token) {
-  if (!token) return null;
+  if (!token || typeof token !== "string") return null;
   const [payload, sig] = token.split(".");
   if (!payload || !sig) return null;
   const expect = crypto.createHmac("sha256", SECRET).update(payload).digest("base64url");
-  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expect))) return null;
+  const a = Buffer.from(sig), b = Buffer.from(expect);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
   try { const p = JSON.parse(Buffer.from(payload, "base64url").toString());
     return p.exp > Date.now() ? p.sub : null; } catch { return null; }
 }
@@ -92,9 +93,11 @@ function hashPass(pass) {
   return salt + ":" + crypto.scryptSync(pass, salt, 64).toString("hex");
 }
 function checkPass(pass, stored) {
-  if (!stored) return false;
-  const [salt, hash] = stored.split(":");
-  return crypto.timingSafeEqual(Buffer.from(hash, "hex"), crypto.scryptSync(pass, salt, 64));
+  if (!stored || typeof pass !== "string" || !pass) return false;
+  const [salt, hash] = String(stored).split(":");
+  if (!salt || !hash) return false;
+  const a = Buffer.from(hash, "hex"), b = crypto.scryptSync(pass, salt, 64);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 /* ---------- statistics (computed server-side from stored data, NutriAI-style) ---------- */
@@ -106,8 +109,10 @@ function computeStats(S) {
   const hist = Object.values(S.history || {});
   const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   const inDays = (date, n) => { const d = new Date(date); const diff = (d - today) / 864e5; return diff >= -1 && diff <= n; };
+  const month = today.toISOString().slice(0, 7);
+  const monthTx = (S.tx || []).filter(x => String(x.date || "").startsWith(month));
   const spentByCat = {};
-  (S.tx || []).filter(x => x.amount < 0).forEach(x => spentByCat[x.cat] = (spentByCat[x.cat] || 0) - x.amount);
+  monthTx.filter(x => x.amount < 0).forEach(x => spentByCat[x.cat] = (spentByCat[x.cat] || 0) - x.amount);
   const moods = Object.values(S.moodHist || {}).filter(Boolean);
   return {
     xp: S.xp || 0, level: Math.floor((S.xp || 0) / 200) + 1,
@@ -118,16 +123,16 @@ function computeStats(S) {
     bestStreak: Math.max(0, ...Object.values(S.streaks || {})),
     streaks: S.streaks || {},
     goalsAvgPct: (S.goals || []).length
-      ? Math.round(S.goals.reduce((a, g) => a + Math.min(g.current / g.target, 1), 0) / S.goals.length * 100) : 0,
+      ? Math.round(S.goals.reduce((a, g) => a + (g.target > 0 ? Math.min(Math.max(g.current / g.target, 0), 1) : 0), 0) / S.goals.length * 100) : 0,
     goalsDone: (S.goals || []).filter(g => g.current >= g.target).length,
     booksFinished: (S.books || []).filter(b => b.page >= b.total).length,
     pagesRead: (S.books || []).reduce((a, b) => a + b.page, 0),
-    spentThisMonth: (S.tx || []).filter(x => x.amount < 0).reduce((a, x) => a - x.amount, 0),
-    incomeThisMonth: (S.tx || []).filter(x => x.amount > 0).reduce((a, x) => a + x.amount, 0),
+    spentThisMonth: monthTx.filter(x => x.amount < 0).reduce((a, x) => a - x.amount, 0),
+    incomeThisMonth: monthTx.filter(x => x.amount > 0).reduce((a, x) => a + x.amount, 0),
     spentByCategory: spentByCat,
     budgetRemaining: (S.budget || 0)
-      + (S.tx || []).filter(x => x.amount > 0).reduce((a, x) => a + x.amount, 0)
-      - (S.tx || []).filter(x => x.amount < 0).reduce((a, x) => a - x.amount, 0),
+      + monthTx.filter(x => x.amount > 0).reduce((a, x) => a + x.amount, 0)
+      - monthTx.filter(x => x.amount < 0).reduce((a, x) => a - x.amount, 0),
     eventsThisWeek: (S.events || []).filter(e => inDays(e.date, 7)).length,
     eventsThisMonth: (S.events || []).filter(e => inDays(e.date, 30)).length,
     moodAvg: moods.length ? Math.round(moods.reduce((a, b) => a + b, 0) / moods.length * 10) / 10 : null,
@@ -146,15 +151,18 @@ function send(res, code, obj) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = "", size = 0;
-    req.on("data", c => { size += c.length; if (size > 2e6) reject(new Error("too large")); data += c; });
-    req.on("end", () => { try { resolve(data ? JSON.parse(data) : {}); } catch { reject(new Error("bad json")); } });
+    req.on("data", c => { size += c.length;
+      if (size > 2e6) { const e = new Error("payload too large"); e.code = 413; reject(e); req.destroy(); return; }
+      data += c; });
+    req.on("end", () => { try { resolve(data ? JSON.parse(data) : {}); }
+      catch { const e = new Error("invalid JSON body"); e.code = 400; reject(e); } });
     req.on("error", reject);
   });
 }
 async function handler(req, res) {
   const url = new URL(req.url, "http://localhost");
   const p = url.pathname.replace(/\/$/, "") || "/";
-  res.setHeader("Access-Control-Allow-Origin", process.env.CORS_ORIGIN || "*");
+  if (process.env.CORS_ORIGIN) res.setHeader("Access-Control-Allow-Origin", process.env.CORS_ORIGIN);
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   res.setHeader("Access-Control-Allow-Methods", "GET,PUT,POST,DELETE,OPTIONS");
   if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
@@ -171,8 +179,9 @@ async function handler(req, res) {
     }
     if (p === "/api/auth/register" && req.method === "POST") {
       const { email, password, name } = await readBody(req);
-      if (!email || !password || password.length < 8)
-        return send(res, 400, { error: "email + password (8+ chars) required" });
+      if (!email || typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+          || typeof password !== "string" || password.length < 8)
+        return send(res, 400, { error: "valid email + password (8+ chars) required" });
       if (await store.getUserByEmail(email)) return send(res, 409, { error: "account already exists" });
       const id = "user_" + crypto.randomBytes(12).toString("hex");
       await store.putUser({ id, email, name: name || email.split("@")[0], passHash: hashPass(password) });
@@ -186,13 +195,13 @@ async function handler(req, res) {
     }
 
     const userId = verify((req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
-    if (!userId) return send(res, 401, { error: "sign in required" });
+    if (!userId || !(await store.getUser(userId))) return send(res, 401, { error: "sign in required" });
 
     if (p === "/api/state" && req.method === "GET")
       return send(res, 200, { state: await store.getState(userId) });
     if (p === "/api/state" && req.method === "PUT") {
       const { state } = await readBody(req);
-      if (!state || typeof state !== "object" || !state.habits)
+      if (!state || typeof state !== "object" || Array.isArray(state) || !state.habits || typeof state.habits !== "object")
         return send(res, 400, { error: "state object required" });
       await store.putState(userId, state);
       return send(res, 200, { ok: true, savedAt: new Date().toISOString() });
@@ -206,6 +215,7 @@ async function handler(req, res) {
     }
     return send(res, 404, { error: "not found", path: p });
   } catch (err) {
+    if (err && err.code) return send(res, err.code, { error: err.message });
     console.error(err);
     return send(res, 500, { error: "server error" });
   }
