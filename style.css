@@ -562,15 +562,15 @@ body.evening .rail.glass-sidebar{
 .rail.glass-sidebar .brand{font-size:1.52rem;font-weight:700;color:#14532d;letter-spacing:.01em;
   white-space:nowrap;transition:opacity .3s,transform .4s}
 body.evening .rail.glass-sidebar .brand{color:#fdf0dc}
-.rail-chevron{position:absolute;right:-24px;top:50%;transform:translateY(-50%);
-  width:28px;height:28px;border-radius:50%;display:grid;place-items:center;z-index:5;
-  color:#8a5a28;background:rgba(255,253,246,.88);border:1px solid rgba(255,255,255,.8);
-  box-shadow:0 6px 16px rgba(94,64,20,.22);backdrop-filter:blur(10px);
+.rail-chevron{position:absolute;right:-26px;top:50%;transform:translateY(-50%);
+  width:38px;height:38px;border-radius:50%;display:grid;place-items:center;z-index:60;
+  color:#fff;background:linear-gradient(145deg,#f59a23,#e56a0d);border:2px solid #fff8ec;
+  box-shadow:0 10px 24px rgba(231,116,18,.55),inset 0 1px 0 rgba(255,255,255,.65);
   transition:transform .45s cubic-bezier(.22,1,.36,1),background .3s}
-.rail-chevron svg{width:16px;height:16px;transition:transform .45s cubic-bezier(.22,1,.36,1)}
-.rail-chevron:hover{background:#fff}
+.rail-chevron svg{width:20px;height:20px;transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.rail-chevron:hover{transform:translateY(-50%) scale(1.12)}
 .rail.glass-sidebar.collapsed .rail-chevron svg{transform:rotate(180deg)}
-body.evening .rail-chevron{background:rgba(56,44,82,.92);color:#f7cf7d;border-color:rgba(255,240,214,.3)}
+body.evening .rail-chevron{background:linear-gradient(145deg,#f59a23,#e56a0d);color:#fff;border-color:rgba(255,240,214,.85)}
 
 .rail.glass-sidebar .quick-add{width:100%;height:48px;border-radius:999px;margin:2px 0 0;
   display:flex;align-items:center;justify-content:center;gap:9px;
@@ -707,7 +707,21 @@ body.evening .account-card{background:linear-gradient(150deg,rgba(255,240,214,.1
 /* glass sidebar polish pass */
 .rail.glass-sidebar::before{z-index:0}
 .rail.glass-sidebar>*{position:relative;z-index:1}
-.rail.glass-sidebar .rail-chevron{position:absolute;z-index:5}
+.rail.glass-sidebar .rail-chevron{position:absolute;z-index:60}
+/* obvious labelled Open/Close pill (fix: expand option was not discoverable) */
+.rail-open-btn{width:100%;min-height:46px;border-radius:999px;margin:0;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  background:linear-gradient(92deg,#f59a23,#ef7d16 58%,#e56a0d);color:#fff;
+  font-size:1rem;font-weight:900;letter-spacing:.02em;white-space:nowrap;
+  border:2px solid rgba(255,248,236,.9);
+  box-shadow:0 12px 26px rgba(231,116,18,.5),inset 0 1px 0 rgba(255,255,255,.65);
+  transition:transform .3s cubic-bezier(.34,1.6,.64,1),box-shadow .3s}
+.rail-open-btn:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 16px 34px rgba(231,116,18,.6),inset 0 1px 0 rgba(255,255,255,.7)}
+.rail-open-btn .ro-open{display:none}
+.rail.glass-sidebar.collapsed .rail-open-btn .ro-open{display:inline}
+.rail.glass-sidebar.collapsed .rail-open-btn .ro-close{display:none}
+.rail.glass-sidebar.collapsed .rail-open-btn{min-height:48px;font-size:.92rem;padding:0 4px}
+@media(max-width:700px){.rail-open-btn,.rail-chevron{display:none!important}}
 body.evening .rail-search input{background:transparent}
 .rail.glass-sidebar.collapsed .nav-btn{height:50px}
 .rail.glass-sidebar.collapsed .nav-btn.active{width:54px;height:54px}

@@ -168,15 +168,18 @@ function render(){
   const xpPct=Math.round((S.xp%200)/200*100);
   const rail=`<aside class="rail glass-sidebar ${railExpanded?"expanded":"collapsed"}" aria-label="Primary">
     <div class="glass-head">
-      <button class="logo" data-act="rail-toggle" title="DayBloom — ${railExpanded?"collapse":"expand"} sidebar"
-        aria-label="${railExpanded?"Collapse":"Expand"} sidebar" aria-expanded="${railExpanded}">
+      <button class="logo" data-act="rail-toggle" title="${railExpanded?"Close":"Open"} sidebar"
+        aria-label="${railExpanded?"Close":"Open"} sidebar" aria-expanded="${railExpanded}">
         <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 82V50M50 50c0-16 11-25 27-25 0 16-11 25-27 25zm0 9c0-13-10-21-24-21 0 13 10 21 24 21z" stroke="#fff8ec" stroke-width="7" fill="none" stroke-linecap="round"/></svg></button>
       <span class="brand serif" aria-hidden="true">DayBloom</span>
-      <button class="rail-chevron" data-act="rail-toggle" aria-label="${railExpanded?"Collapse":"Expand"} sidebar" aria-expanded="${railExpanded}">
+      <button class="rail-chevron" data-act="rail-toggle" title="${railExpanded?"Close":"Open"} sidebar" aria-label="${railExpanded?"Close":"Open"} sidebar" aria-expanded="${railExpanded}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
     </div>
     <button class="quick-add" data-act="focus-capture" title="Quick capture" aria-label="Quick capture">
       <span class="qa-plus" aria-hidden="true">+</span><span class="qa-label">${t("quickCapture")}</span></button>
+    <button class="rail-open-btn" data-act="rail-toggle" title="${railExpanded?"Close":"Open"} sidebar"
+      aria-label="${railExpanded?"Close":"Open"} sidebar" aria-expanded="${railExpanded}">
+      <span class="ro-open" aria-hidden="true">»&nbsp;${t("openSidebar")}</span><span class="ro-close" aria-hidden="true">«&nbsp;${t("closeSidebar")}</span></button>
     <label class="rail-search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
       <input id="rail-search-input" type="search" placeholder="${t("searchNav")}" aria-label="${t("searchNav")}" autocomplete="off">
@@ -765,7 +768,8 @@ document.addEventListener("click",e=>{
       if(rail){rail.classList.toggle("expanded",railExpanded);rail.classList.toggle("collapsed",!railExpanded);
         rail.querySelectorAll("[aria-expanded]").forEach(b=>{
           b.setAttribute("aria-expanded",String(railExpanded));
-          b.setAttribute("aria-label",(railExpanded?"Collapse":"Expand")+" sidebar")})}},
+          b.setAttribute("aria-label",(railExpanded?"Close":"Open")+" sidebar");
+          b.setAttribute("title",(railExpanded?"Close":"Open")+" sidebar")})}},
     "focus-capture":()=>{$("#capture-input")?.focus();$("#capture-input")?.scrollIntoView({behavior:"smooth",block:"center"})},
     "toggle-evening":()=>{S.evening=!S.evening;save();render();toast(S.evening?"🌙 Evening mode":"☀️ Morning mode")},
     "set-evening":()=>{S.evening=el.dataset.v==="1";save();render()},
@@ -922,13 +926,13 @@ applyTheme=function(){_applyTheme();document.body.classList.toggle("theme-marigo
 const I18N={
  en:{dashboard:"Home",calendar:"Calendar",daily:"Day",goals:"Goals",study:"Study",focus:"Focus",journal:"Journal",library:"Library",money:"Money",vision:"Vision",notes:"Notes",reset:"Reset",settings:"Settings",
   morning:"Good morning",afternoon:"Good afternoon",evening:"Good evening",habits:"Habits 🌿",water:"Drink water 💧",libraryH:"Library",sleep:"Sleep",breathe:"Breathe",balance:"Life balance",consistency:"Consistency",orchard:"Orchard",
-  quickCapture:"Quick capture",searchNav:"Search",searchEmpty:"No matches 🌿",groupPlan:"PLAN",groupLife:"LIFE",groupGrow:"GROW",blooming:"blooming",dayStreak:"day streak",add:"Add",eveningBtn:"🌙 Evening",morningBtn:"☀️ Morning",capture:"Quick capture — try “spent 50 on chai via upi”, “gym tomorrow 6pm”…",share:"Share my day",festival:"Next festival",studyH:"Study 📚",focusH:"Focus timer 🎯"},
+  quickCapture:"Quick capture",openSidebar:"Open",closeSidebar:"Close",searchNav:"Search",searchEmpty:"No matches 🌿",groupPlan:"PLAN",groupLife:"LIFE",groupGrow:"GROW",blooming:"blooming",dayStreak:"day streak",add:"Add",eveningBtn:"🌙 Evening",morningBtn:"☀️ Morning",capture:"Quick capture — try “spent 50 on chai via upi”, “gym tomorrow 6pm”…",share:"Share my day",festival:"Next festival",studyH:"Study 📚",focusH:"Focus timer 🎯"},
  hi:{dashboard:"घर",calendar:"कैलेंडर",daily:"दिन",goals:"लक्ष्य",study:"पढ़ाई",focus:"ध्यान",journal:"डायरी",library:"पुस्तकालय",money:"पैसे",vision:"सपने",notes:"नोट्स",reset:"रीसेट",settings:"सेटिंग्स",
   morning:"सुप्रभात",afternoon:"नमस्ते",evening:"शुभ संध्या",habits:"आदतें 🌿",water:"पानी पियो 💧",libraryH:"पुस्तकालय",sleep:"नींद",breathe:"साँस",balance:"जीवन संतुलन",consistency:"निरंतरता",orchard:"बगीचा",
-  quickCapture:"झटपट लिखें",searchNav:"खोजें",searchEmpty:"कोई मेल नहीं 🌿",groupPlan:"योजना",groupLife:"जीवन",groupGrow:"विकास",blooming:"खिल रहा है",dayStreak:"दिन की लड़ी",add:"जोड़ें",eveningBtn:"🌙 शाम",morningBtn:"☀️ सुबह",capture:"झटपट लिखें — “spent 50 on chai via upi” आज़माएँ…",share:"मेरा दिन साझा करें",festival:"अगला त्योहार",studyH:"पढ़ाई 📚",focusH:"फोकस टाइमर 🎯"},
+  quickCapture:"झटपट लिखें",openSidebar:"खोलें",closeSidebar:"बंद करें",searchNav:"खोजें",searchEmpty:"कोई मेल नहीं 🌿",groupPlan:"योजना",groupLife:"जीवन",groupGrow:"विकास",blooming:"खिल रहा है",dayStreak:"दिन की लड़ी",add:"जोड़ें",eveningBtn:"🌙 शाम",morningBtn:"☀️ सुबह",capture:"झटपट लिखें — “spent 50 on chai via upi” आज़माएँ…",share:"मेरा दिन साझा करें",festival:"अगला त्योहार",studyH:"पढ़ाई 📚",focusH:"फोकस टाइमर 🎯"},
  gu:{dashboard:"ઘર",calendar:"કેલેન્ડર",daily:"દિવસ",goals:"લક્ષ્યો",study:"અભ્યાસ",focus:"ધ્યાન",journal:"ડાયરી",library:"પુસ્તકાલય",money:"પૈસા",vision:"સપનાં",notes:"નોંધો",reset:"રીસેટ",settings:"સેટિંગ્સ",
   morning:"સુપ્રભાત",afternoon:"નમસ્તે",evening:"શુભ સાંજ",habits:"આદતો 🌿",water:"પાણી પીઓ 💧",libraryH:"પુસ્તકાલય",sleep:"ઊંઘ",breathe:"શ્વાસ",balance:"જીવન સંતુલન",consistency:"સાતત્ય",orchard:"બગીચો",
-  quickCapture:"ઝડપથી લખો",searchNav:"શોધો",searchEmpty:"કોઈ મેળ નથી 🌿",groupPlan:"યોજના",groupLife:"જીવન",groupGrow:"વિકાસ",blooming:"ખીલી રહ્યું છે",dayStreak:"દિવસની લડી",add:"ઉમેરો",eveningBtn:"🌙 સાંજ",morningBtn:"☀️ સવાર",capture:"ઝડપથી લખો — “spent 50 on chai via upi” અજમાવો…",share:"મારો દિવસ શેર કરો",festival:"આગામી તહેવાર",studyH:"અભ્યાસ 📚",focusH:"ફોકસ ટાઈમર 🎯"}};
+  quickCapture:"ઝડપથી લખો",openSidebar:"ખોલો",closeSidebar:"બંધ કરો",searchNav:"શોધો",searchEmpty:"કોઈ મેળ નથી 🌿",groupPlan:"યોજના",groupLife:"જીવન",groupGrow:"વિકાસ",blooming:"ખીલી રહ્યું છે",dayStreak:"દિવસની લડી",add:"ઉમેરો",eveningBtn:"🌙 સાંજ",morningBtn:"☀️ સવાર",capture:"ઝડપથી લખો — “spent 50 on chai via upi” અજમાવો…",share:"મારો દિવસ શેર કરો",festival:"આગામી તહેવાર",studyH:"અભ્યાસ 📚",focusH:"ફોકસ ટાઈમર 🎯"}};
 const t=k=>(I18N[S.lang]||I18N.en)[k]||I18N.en[k]||k;
 greeting=function(){const h=new Date().getHours();return h<12?t("morning"):h<17?t("afternoon"):t("evening")};
 
