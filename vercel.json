@@ -35,6 +35,6 @@
     }
   ],
   "framework": null,
-  "buildCommand": "mkdir -p dist/public && cp index.html app.js style.css dist/ && cp public/daybloom-opening.mp4 public/daybloom-opening-poster.png dist/public/",
+  "buildCommand": "mkdir -p dist/public && cp index.html app.js style.css dist/ && cp public/daybloom-opening.mp4 public/daybloom-opening-poster.png dist/public/ && cp -r public/realistic dist/public/",
   "outputDirectory": "dist"
 }

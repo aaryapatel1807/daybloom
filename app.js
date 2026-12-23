@@ -171,22 +171,14 @@ function go(v){view=v;render();window.scrollTo({top:0,behavior:reduced?"auto":"s
 /* ---------- shared bits ---------- */
 function head(title,sub,extra=""){return `<div class="view-head"><div><h1>${title}</h1><p>${sub}</p></div><div>${extra}</div></div>`}
 function greeting(){const h=new Date().getHours();return h<12?"Good morning":h<17?"Good afternoon":"Good evening"}
+function bannerPhoto(){
+  const h=new Date().getHours();
+  if(S.evening) return (h>=20||h<5)?"public/realistic/banner-night.webp":"public/realistic/banner-evening.webp";
+  return "public/realistic/banner-morning.webp";
+}
 function bannerScene(){
-  const eve=S.evening;
-  return `<svg class="scene" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <g class="cloud"><ellipse cx="880" cy="52" rx="70" ry="20" fill="rgba(255,255,255,.75)"/><ellipse cx="925" cy="42" rx="48" ry="17" fill="rgba(255,255,255,.75)"/></g>
-  <g class="cloud c2"><ellipse cx="640" cy="36" rx="54" ry="15" fill="rgba(255,255,255,.6)"/></g>
-  <g class="sun-orb"><circle cx="1010" cy="${eve?86:74}" r="34" fill="${eve?"#e8e2f5":"#f7cf7d"}"/>
-  ${eve?'<circle cx="1024" cy="76" r="30" fill="#4a3a63" opacity=".55"/>':""}</g>
-  ${eve?Array.from({length:26},(_,i)=>`<circle cx="${(i*173)%1200}" cy="${18+(i*37)%90}" r="${1.4+(i%3)*.7}" fill="#fff3c9" opacity=".9"/>`).join(""):""}
-  <path d="M0 168 Q 260 104 520 150 T 1200 138 V240 H0 Z" fill="${eve?"#46543f":"#c4dda6"}"/>
-  <path d="M0 198 Q 340 140 700 182 T 1200 176 V240 H0 Z" fill="${eve?"#37452f":"#a8c686"}"/>
-  <ellipse cx="930" cy="206" rx="190" ry="24" fill="${eve?"#5a6b8a":"#a9cdea"}" opacity=".85"/>
-  <g class="sway"><rect x="742" y="118" width="9" height="42" rx="4" fill="#8a6a4a"/><circle cx="746" cy="104" r="34" fill="${eve?"#4a6b42":"#7d9b6a"}"/><circle cx="722" cy="118" r="22" fill="${eve?"#55794c":"#93b47c"}"/><circle cx="772" cy="118" r="22" fill="${eve?"#55794c":"#93b47c"}"/></g>
-  <g class="sway" style="animation-delay:-2s"><rect x="1128" y="128" width="8" height="36" rx="4" fill="#8a6a4a"/><circle cx="1132" cy="114" r="28" fill="${eve?"#4a6b42":"#7d9b6a"}"/></g>
-  ${Array.from({length:34},(_,i)=>{const x=(i*97)%1180+10,y=196+(i*29)%38;const c=["#f3a6b8","#fff3f6","#f6c9a0","#f2dd9b"][i%4];
-    return `<g class="sway" style="animation-delay:${-(i%5)}s"><path d="M${x} ${y+12} V${y}" stroke="#6d8a58" stroke-width="2"/><circle cx="${x}" cy="${y-2}" r="5" fill="${c}"/><circle cx="${x}" cy="${y-2}" r="1.8" fill="#e8a94e"/></g>`}).join("")}
-  </svg>`;
+  return `<img class="scene banner-photo" src="${bannerPhoto()}" alt="" aria-hidden="true" fetchpriority="high">
+  <div class="banner-shade" aria-hidden="true"></div>`;
 }
 function habitTile(h){
   const v=S.habits[h.id]||0,pct=clamp(v/h.target*100,0,100),done=v>=h.target;
@@ -210,12 +202,11 @@ function waterGlass(big=true){
 }
 function orchardSVG(){
   const fruits=clamp(doneCount()*2+Math.floor(level()/2),0,18);
-  const pos=[[70,52],[46,66],[94,66],[58,40],[84,40],[36,84],[104,84],[70,76],[52,92],[90,92],[70,28],[40,50],[100,50],[62,60],[80,58],[48,106],[94,106],[70,100]];
-  return `<svg class="orchard-svg" viewBox="0 0 140 150" aria-label="Your orchard tree with ${fruits} fruits">
-    <path d="M66 148 V96 M68 112 L46 88 M70 106 L96 84" stroke="#8a6a4a" stroke-width="8" fill="none" stroke-linecap="round"/>
-    <circle cx="70" cy="66" r="46" fill="#93b47c"/><circle cx="42" cy="84" r="27" fill="#a8c686"/><circle cx="100" cy="84" r="27" fill="#a8c686"/>
-    ${pos.slice(0,fruits).map((p,i)=>`<circle class="fruit" style="animation-delay:${i*70}ms" cx="${p[0]}" cy="${p[1]}" r="6.5" fill="#f0a35e" stroke="#d98a4e" stroke-width="1.4"/>`).join("")}
-    <ellipse cx="70" cy="147" rx="52" ry="6" fill="#c4dda6"/></svg>`;
+  const pos=[[50,35],[33,44],[67,44],[41,27],[60,27],[26,56],[74,56],[50,51],[37,61],[64,61],[50,19],[29,33],[71,33],[44,40],[57,39],[34,71],[67,71],[50,67]];
+  return `<div class="orchard-photo" role="img" aria-label="Your orchard with ${fruits} fruits ripe">
+    <img src="public/realistic/orchard.webp" alt="" aria-hidden="true" loading="lazy">
+    ${pos.slice(0,fruits).map((p,i)=>`<span class="fruit-dot" style="left:${p[0]}%;top:${p[1]}%;animation-delay:${i*70}ms"></span>`).join("")}
+  </div>`;
 }
 function consistencyHeat(){
   const cells=[];const t=todayISO();
@@ -1272,7 +1263,7 @@ initSync();
     ov.setAttribute("aria-label","DayBloom opening video. Tap anywhere to skip.");
     ov.innerHTML=`
       <video class="opening-video" autoplay muted playsinline preload="auto"
-        poster="public/daybloom-opening-poster.png" aria-hidden="true">
+        poster="public/realistic/banner-morning.webp" aria-hidden="true">
         <source src="public/daybloom-opening.mp4" type="video/mp4">
       </video>
       <div class="opening-video-shade" aria-hidden="true"></div>
@@ -1320,18 +1311,12 @@ initSync();
     if(playAttempt&&playAttempt.catch)playAttempt.catch(fallback);
   }
   function startCodeOpening(){
-    const hills=(fill,y,amp)=>`<svg viewBox="0 0 1200 300" preserveAspectRatio="none">
-      <path d="M0 ${y} Q 300 ${y-amp} 620 ${y-10} T 1200 ${y-26} V300 H0 Z" fill="${fill}"/></svg>`;
     const ov=document.createElement("div");ov.id="opening";ov.setAttribute("role","button");
     ov.setAttribute("aria-label","Enter DayBloom");ov.tabIndex=0;
     if(S.evening)ov.classList.add("evening");
     ov.innerHTML=`
-      <div class="sun" data-depth="14"></div>
-      ${Array.from({length:5},(_,i)=>`<span class="drift-cloud" data-depth="${6+i*3}"
-        style="left:${6+i*19}%;top:${7+(i*9)%22}%;width:${110+i*34}px;height:${30+i*6}px;animation-delay:${-i*6}s"></span>`).join("")}
-      <div class="layer" data-depth="10" style="top:38%">${hills(S.evening?"#4a5a44":"#c4dda6",120,70)}</div>
-      <div class="layer" data-depth="22" style="top:52%">${hills(S.evening?"#3d4c36":"#a8c686",130,64)}</div>
-      <div class="layer" data-depth="38" style="top:66%">${hills(S.evening?"#2f3d2a":"#7d9b6a",140,54)}</div>
+      <img class="opening-photo" data-depth="8" src="${bannerPhoto()}" alt="" aria-hidden="true">
+      <div class="opening-shade" aria-hidden="true"></div>
       ${Array.from({length:26},(_,i)=>{const sz=9+(i%4)*4;
         return `<span class="opening-petal" style="left:${(i*41)%100}%;width:${sz}px;height:${sz}px;
         background:${["#f3c6c6","#f6c9a0","#fff3f6","#f2dd9b"][i%4]};

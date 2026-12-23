@@ -87,3 +87,6 @@ Original permanent-deploy steps:
 - **Focus timer:** 15/25/45/60/custom + 5-min break, growing-plant animation that blooms on completion, session log, +XP, feeds Deep work habit.
 - **WhatsApp share:** "Share my day" opens wa.me with a summary — user sends it themselves.
 All new data persists in localStorage and syncs to the backend state like existing data.
+
+## Realistic artwork (23 Dec 2026)
+Photorealistic Indian landscape photos replace the illustrated banner/orchard/opening artwork: `public/realistic/banner-morning.webp` (default), `banner-evening.webp` (evening mode), `banner-night.webp` (evening mode late night), `orchard.webp` (Orchard card, fruit dots overlay progress). Morning photo is also the opening-video poster and code-opening backdrop. Layout, features, Marigold/Indian touch unchanged.
