@@ -90,3 +90,12 @@ All new data persists in localStorage and syncs to the backend state like existi
 
 ## Realistic artwork (23 Dec 2026)
 Photorealistic Indian landscape photos replace the illustrated banner/orchard/opening artwork: `public/realistic/banner-morning.webp` (default), `banner-evening.webp` (evening mode), `banner-night.webp` (evening mode late night), `orchard.webp` (Orchard card, fruit dots overlay progress). Morning photo is also the opening-video poster and code-opening backdrop. Layout, features, Marigold/Indian touch unchanged.
+
+## Realistic opening video (23 Dec 2026)
+`public/daybloom-opening.mp4` is the photorealistic opening (real trees, sunrise
+lake, marigolds → dashboard), web encode 1920×1080 H.264 CRF 28, ~2.9 MB,
+faststart. Masters stay outside the repo (too large for git/web autoplay):
+4K master (3840×2160, 41 MB) at
+`~/workspace/video-projects/f7ecf047-e9e3-5007-8eea-c50a33c532a1/daybloom-opening-realistic-4k.mp4`,
+native take (1280×720, ~15 Mbps) beside it as
+`daybloom-opening-realistic-native720.mp4`.
