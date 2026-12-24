@@ -297,8 +297,8 @@ function viewDashboard(){
     <section class="card mini hoverable"><div class="card-head"><div><h2>Library</h2><div class="sub">Currently reading</div></div>
       <button class="icon-btn" data-act="nav" data-view="library" aria-label="Open Library">→</button></div>
       <div class="art"><div class="shelf">${S.books.map((b,i)=>`<span class="spine" data-act="nav" data-view="library" title="${esc(b.title)}"
-        style="height:${58+(i*13)%26}px;background:${b.color}"></span>`).join("")}</div></div>
-      ${book?`<b>${esc(book.title)}</b><div class="sub">${esc(book.author)} · ${book.page} of ${book.total} pages</div>
+        style="height:${62+(i*9)%22}%;background:${b.color}"></span>`).join("")}</div></div>
+      ${book?`<b class="book-title" title="${esc(book.title)}">${esc(book.title)}</b><div class="sub book-sub">${esc(book.author)} · ${book.page} of ${book.total} pages</div>
       <div class="bar" style="margin:8px 0"><i style="width:${book.total?book.page/book.total*100:0}%"></i></div>
       <button class="btn ghost small" data-act="log-pages" data-id="${book.id}">+10 pages</button>`:""}</section>
     <section class="card mini hoverable"><div class="card-head"><div><h2>Sleep</h2><div class="sub">Drag the moon</div></div><span>🌙</span></div>
@@ -306,19 +306,20 @@ function viewDashboard(){
         ${Array.from({length:9},(_,i)=>`<span class="star" style="left:${6+i*11}%;top:${8+(i*23)%38}%;animation-delay:${-i*.4}s">✦</span>`).join("")}
         <div class="moon" id="moon" style="left:${clamp((S.sleepHours-4)/6*100,0,86)}%;top:${44-clamp((S.sleepHours-4)/6,0,1)*36}px">🌙</div></div></div>
       <div class="water-count" id="sleep-label">${Math.floor(S.sleepHours)}h ${pad(Math.round(S.sleepHours%1*60))}m</div>
-      <div class="sub">Goal 8h</div><div class="bar" style="margin-top:8px"><i style="width:${clamp(S.sleepHours/8*100,0,100)}%;background:linear-gradient(90deg,#cfc3e8,#8a76c4)"></i></div></section>
+      <div class="sub">Goal 8h${S.sleepHours>=8?" · reached 🎉":` · ${(8-S.sleepHours).toFixed(1)}h to go`}</div><div class="bar" style="margin-top:8px"><i style="width:${clamp(S.sleepHours/8*100,0,100)}%;background:linear-gradient(90deg,#cfc3e8,#8a76c4)"></i></div></section>
     <section class="card mini hoverable"><div class="card-head"><div><h2>Breathe</h2><div class="sub">4s in · 6s out</div></div></div>
       <div class="art"><div class="breathe-circle" id="breathe-circle">🌱</div></div>
       <div class="sub" id="breathe-label" style="text-align:center;margin-bottom:10px">${breathe.on?breathe.phase:"One calm minute"}</div>
       <button class="btn" data-act="breathe" style="align-self:center">${breathe.on?"■ Stop":"▶ Begin"}</button></section>
     <section class="card mini hoverable"><div class="card-head"><div><h2>Life balance</h2><div class="sub">This week</div></div><span>🌿</span></div>
-      <div style="padding-top:6px">${lifeBalance()}</div></section>
+      <div class="balance-list">${lifeBalance()}</div></section>
     <section class="card mini hoverable"><div class="card-head"><div><h2>Consistency</h2><div class="sub">Last 12 weeks</div></div></div>
-      <div style="padding-top:8px">${consistencyHeat()}</div>
-      <div class="sub" style="margin-top:10px">🔥 Keep the garden growing</div></section>
+      <div class="heat-wrap">${consistencyHeat()}</div>
+      <div class="sub mini-foot-note">🔥 ${localStats().consistencyPct}% active · ${localStats().bestStreak}d best</div></section>
     <section class="card mini hoverable"><div class="card-head"><div><h2>Orchard</h2><div class="sub">${clamp(doneCount()*2+Math.floor(level()/2),0,18)} fruits ripe</div></div>
       <button class="icon-btn" data-act="nav" data-view="goals" aria-label="Open Goals">→</button></div>
-      <div class="art">${orchardSVG()}</div></section>
+      <div class="art orchard-art">${orchardSVG()}</div>
+      <div class="sub mini-foot-note">🌸 ${done}/${total} habits · Lv ${level()}</div></section>
   </div>`;
 }
 
@@ -1196,22 +1197,29 @@ viewDashboard=function(){
     <button class="icon-btn" data-act="nav" data-view="calendar" aria-label="Open Calendar">→</button></div>
     ${nf?`<div class="festival-big">${nf[2]} ${esc(nf[1])}${nf[3]?" ~":""}</div>
     <div class="sub">${fmtDate(nf[0])} · <b>${daysUntil(nf[0])===0?"today! 🎉":"in "+daysUntil(nf[0])+" days"}</b></div>
-    <div class="bar" style="margin-top:10px"><i style="width:${clamp(100-daysUntil(nf[0])*2,6,100)}%;background:linear-gradient(90deg,#f2a93b,#d96c1e)"></i></div>`
+    <div class="bar" style="margin-top:10px"><i style="width:${clamp(100-daysUntil(nf[0])*2,6,100)}%;background:linear-gradient(90deg,#f2a93b,#d96c1e)"></i></div>
+    ${FESTIVALS.filter(f=>f[0]>nf[0]).slice(0,1).map(f=>`<div class="sub ellipsis-line" style="margin-top:9px">Next: ${f[2]} ${esc(f[1])} · in ${daysUntil(f[0])}d</div>`).join("")}
+    <div class="sub mini-foot-note">🪔 ${FESTIVALS.filter(f=>f[0]>todayISO()&&daysUntil(f[0])<=30).length} more in the next 30 days</div>`
     :'<div class="empty">—</div>'}</section>
   <section class="card mini hoverable"><div class="card-head"><div><h2>${t("studyH")}</h2>
     <div class="sub">${dueSoon} assignment${dueSoon===1?"":"s"} due in 3 days</div></div>
     <button class="icon-btn" data-act="nav" data-view="study" aria-label="Open Study">→</button></div>
     ${nextExam?`<b>${esc(nextExam.title)}</b><div class="sub">${esc(nextExam.subject)} · ${daysUntil(nextExam.date)} days left 📝</div>
     <div class="bar" style="margin-top:10px"><i style="width:${clamp(100-daysUntil(nextExam.date)*3,4,100)}%"></i></div>`
-    :'<div class="empty">No exams coming 🎉</div>'}</section>
+    :'<div class="empty">No exams coming 🎉</div>'}
+    ${(()=>{const na=[...S.study.assignments].filter(a=>!a.done).sort((a,b)=>a.due.localeCompare(b.due))[0];
+      return na?`<div class="sub ellipsis-line" style="margin-top:9px" title="${esc(na.title)}">📌 ${esc(na.title)} · ${daysUntil(na.due)<0?"overdue":daysUntil(na.due)===0?"due today":"due in "+daysUntil(na.due)+"d"}</div>`:""})()}
+    <div class="sub mini-foot-note">📖 ${S.study.subjects.length} subjects · ${S.study.subjects.length?Math.round(S.study.subjects.reduce((a,s)=>a+(s.progress||0),0)/S.study.subjects.length):0}% syllabus done</div></section>
   <section class="card mini hoverable"><div class="card-head"><div><h2>${t("focusH")}</h2>
     <div class="sub">${todayMin} min focused today</div></div>
     <button class="icon-btn" data-act="nav" data-view="focus" aria-label="Open Focus">→</button></div>
-    <div class="art" style="font-size:2.6rem;text-align:center;padding:6px 0">🌱➜🌸</div>
+    <div class="art india-art">🌱➜🌸</div>
+    <div class="sub mini-foot-note">🎯 ${S.focus.sessions.length} sessions · ${S.focus.sessions.reduce((a,s)=>a+s.mins,0)} min total</div>
     <button class="btn small" data-act="nav" data-view="focus">▶ Start 25 min</button></section>
   <section class="card mini hoverable"><div class="card-head"><div><h2>Share 💬</h2>
     <div class="sub">Send your day to someone</div></div></div>
-    <div class="art" style="font-size:2.6rem;text-align:center;padding:6px 0">🪷</div>
+    <div class="art india-art">🪷</div>
+    <div class="sub mini-foot-note">🌸 ${doneCount()} of ${HABIT_DEFS.length} habits blooming · ${S.xp} XP</div>
     <button class="btn small wa-btn" data-act="share-day">💬 ${t("share")}</button></section>
  </div>`};
 

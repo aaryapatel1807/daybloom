@@ -827,3 +827,42 @@ body{overflow-x:clip}
 .mini .card-head>div{min-width:0}
 .mini .card-head .sub{white-space:normal}
 @media(max-width:560px){.bloom-pill{font-size:.9rem;padding:10px 12px}}
+
+/* ===== Ghost-space fix (24 Dec, Aarya screenshot): mini-card visuals fill
+   their card instead of floating in empty space. Measured before at 1440:
+   Consistency 127px gap, Orchard 158px around photo, Sleep 101px,
+   Breathe 94px, Life balance 79px. ===== */
+.mini-foot-note{margin-top:auto;padding-top:8px;font-weight:700}
+/* Library: taller spines, one-line title/sub so the card stops driving row height */
+.spine{width:21px}
+.book-title{display:block;font-size:.98rem;line-height:1.3}.book-sub,.ellipsis-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .shelf{padding:0 10px}
+/* Sleep: moon track fills the whole art area, bigger moon + stars */
+.dash-row .mini .moon-track{height:100%;min-height:118px}
+.moon{width:66px;height:66px;font-size:52px}
+.moon-track .star{font-size:15px}
+/* Breathe: bigger circle that scales with card width */
+.breathe-circle{width:min(140px,92%);height:auto;aspect-ratio:1;font-size:42px;
+  box-shadow:0 0 0 12px rgba(168,198,134,.18),0 0 0 24px rgba(168,198,134,.10)}
+/* Life balance: rows distribute over full card height, thicker bars */
+.balance-list{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;padding-top:2px}
+.dash-row .mini .balance-row{margin:0}
+.dash-row .mini .balance-row .bar{height:12px}
+/* Consistency: heatmap stretches to fill, cells grow with the card */
+.heat-wrap{flex:1;display:flex;min-height:118px;padding-top:4px}
+.dash-row .heat{flex:1;grid-auto-rows:1fr;gap:5px}
+.dash-row .heat i{aspect-ratio:auto;min-height:11px;border-radius:5px}
+/* Orchard: photo fills the art area edge to edge */
+.mini .art.orchard-art{padding:2px 0 0}
+.orchard-photo{width:100%;height:100%;min-height:128px;aspect-ratio:auto}
+/* India row: no forced height, bigger festival name + art, footer pinned */
+.india-row .mini{min-height:0}
+.festival-big{font-size:1.5rem;margin:6px 0}
+.india-art{font-size:2.4rem;text-align:center;padding:4px 0}
+.india-row .mini .btn{margin-top:10px}
+@media(max-width:460px){
+  .orchard-photo{min-height:170px}
+  .heat-wrap{min-height:150px}
+}
+.mini .shelf{height:100%;min-height:74px}
+@media(max-width:900px){.breathe-circle{width:min(140px,98%)}}
