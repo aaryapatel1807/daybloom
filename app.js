@@ -332,15 +332,19 @@ function viewCalendar(){
   const cur=parseISO(calCursor);
   let body="";
   if(calMode==="week"){const mon=mondayOf(calCursor);
-    body=`<div class="week-grid">${Array.from({length:7},(_,i)=>{const d=addDays(mon,i),dt=parseISO(d);
+    body=`<div class="week-grid">${Array.from({length:7},(_,i)=>{const d=addDays(mon,i),dt=parseISO(d),evs=eventsOn(d);
+      const last=evs[evs.length-1];
+      const foot=evs.length?`${evs.length} event${evs.length>1?"s":""} · free after ${last.time}`:"No events · all day free";
       return `<div class="day-col ${d===todayISO()?"today":""}"><h4><button data-act="open-day" data-date="${d}" style="font:inherit;font-weight:900;padding:0">${DAYS[dt.getDay()].slice(0,3)} ${dt.getDate()}<small>${MONTHS[dt.getMonth()]}</small></button></h4>
       ${festivalsOn(d).map(f=>`<div class="fest-chip" title="Indian festival${f[3]?" (tentative, lunar)":""}">${f[2]} ${esc(f[1])}${f[3]?" ~":""}</div>`).join("")}
-      ${eventsOn(d).map(evChip).join("")||'<div class="sub">Open day 🌤️</div>'}
-      <button class="btn ghost small" data-act="quick-event" data-date="${d}" style="margin-top:8px">+ Add</button></div>`}).join("")}</div>`;
+      ${evs.length?evs.map(evChip).join("")+`<button class="btn ghost small day-add" data-act="quick-event" data-date="${d}">+ Add</button>`
+        :`<div class="day-empty"><span class="day-empty-ico">🌱</span><span>Open day 🌤️</span>
+          <button class="btn ghost small" data-act="quick-event" data-date="${d}">+ Add</button></div>`}
+      <div class="day-foot">${foot}</div></div>`}).join("")}</div>`;
   }else if(calMode==="month"){
     const first=new Date(cur.getFullYear(),cur.getMonth(),1),start=mondayOf(iso(first));
     body=`<div class="month-grid">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="sub" style="text-align:center">${d}</div>`).join("")}
-    ${Array.from({length:42},(_,i)=>{const d=addDays(start,i),dt=parseISO(d),evs=eventsOn(d);
+    ${Array.from({length:Math.ceil(((first.getDay()+6)%7+new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate())/7)*7},(_,i)=>{const d=addDays(start,i),dt=parseISO(d),evs=eventsOn(d);
       return `<button class="month-cell ${dt.getMonth()!==cur.getMonth()?"other":""} ${d===todayISO()?"today":""}" data-act="open-day" data-date="${d}">
       <span class="dnum">${dt.getDate()}</span>
       ${festivalsOn(d).map(f=>`<span class="fest-chip">${f[2]} ${esc(f[1])}${f[3]?" ~":""}</span>`).join("")}
@@ -355,10 +359,17 @@ function viewCalendar(){
       ${Array.from({length:days},(_,i)=>{const d=iso(new Date(cur.getFullYear(),mi,i+1));
         return `<button class="${d===todayISO()?"today":""} ${eventsOn(d).length?"has":""} ${festivalsOn(d).length?"fest":""}" title="${festivalsOn(d).map(f=>esc(f[1])).join(", ")}" data-act="open-day" data-date="${d}">${i+1}</button>`}).join("")}
       </div></section>`}).join("")}</div>`;
-  }else{ // day
-    body=`<div>${Array.from({length:16},(_,i)=>{const hr=6+i,hh=pad(hr)+":00";
+  }else{ // day — collapse consecutive empty hours into one slim free row
+    const rows=[];let freeFrom=null;
+    for(let hr=6;hr<=21;hr++){
       const evs=eventsOn(calCursor).filter(e=>parseInt(e.time)===hr);
-      return `<div class="hour-row"><span class="hr">${hh}</span><div>${evs.map(evChip).join("")||'<span class="sub">·</span>'}</div></div>`}).join("")}</div>`;
+      if(evs.length){
+        if(freeFrom!==null){rows.push(`<div class="hour-row free-row"><span class="hr">${pad(freeFrom)}:00</span><span class="sub">🌤️ free until ${pad(hr)}:00</span></div>`);freeFrom=null}
+        rows.push(`<div class="hour-row"><span class="hr">${pad(hr)}:00</span><div>${evs.map(evChip).join("")}</div></div>`);
+      }else if(freeFrom===null)freeFrom=hr;
+    }
+    if(freeFrom!==null)rows.push(`<div class="hour-row free-row"><span class="hr">${pad(freeFrom)}:00</span><span class="sub">🌙 free for the rest of the day</span></div>`);
+    body=`<div>${rows.join("")}</div>`;
   }
   const weekEvents=S.events.filter(e=>e.date>=mondayOf(todayISO())&&e.date<=addDays(mondayOf(todayISO()),6));
   return head("Calendar 📅",fmtDate(calCursor),`
@@ -367,7 +378,12 @@ function viewCalendar(){
      <button class="btn ghost small" data-act="cal-today">Today</button>
      <button class="icon-btn" data-act="cal-shift" data-n="1" aria-label="Next period">›</button>
      <span class="chip">${MONTHS[cur.getMonth()]} ${cur.getFullYear()}</span></div>
-  <div class="cal-layout"><section class="card">${body}</section>
+  <div class="cal-layout cal-${calMode}"><div class="grid"><section class="card cal-card">${body}</section>
+    <div class="cal-under"><!--fest-slot-->
+    <section class="card"><h2>This week</h2><div class="sub" style="margin:8px 0">${weekEvents.length} events planned</div>
+      ${Object.keys(CAT_COLORS).map(c=>{const n=weekEvents.filter(e=>e.cat===c).length;if(!n)return"";
+        return `<div class="balance-row"><span>${c}</span><span class="bar"><i style="width:${n/Math.max(weekEvents.length,1)*100}%;background:${CAT_COLORS[c]}"></i></span><span>${n}</span></div>`}).join("")||'<div class="empty">Nothing planned yet 🌤️</div>'}
+    </section></div></div>
   <div class="grid">
     <section class="card"><h2>Add event</h2><form id="event-form" class="grid" style="gap:10px;margin-top:12px">
       <div><label>Title</label><input name="title" required placeholder="Gym, meeting, birthday…"></div>
@@ -383,10 +399,6 @@ function viewCalendar(){
         <button class="icon-btn" data-act="inbox-del" data-id="${t.id}" title="Delete">×</button></div>`).join("")||'<div class="empty">Inbox zero 🎉</div>'}</div>
       <form id="inbox-form" class="form-row" style="margin-top:10px"><div><input name="title" placeholder="Add a task…" required></div>
       <button class="btn small" type="submit">Add</button></form></section>
-    <section class="card"><h2>This week</h2><div class="sub" style="margin:8px 0">${weekEvents.length} events planned</div>
-      ${Object.keys(CAT_COLORS).map(c=>{const n=weekEvents.filter(e=>e.cat===c).length;if(!n)return"";
-        return `<div class="balance-row"><span>${c}</span><span class="bar"><i style="width:${n/Math.max(weekEvents.length,1)*100}%;background:${CAT_COLORS[c]}"></i></span><span>${n}</span></div>`}).join("")}
-    </section>
   </div></div>`;
 }
 function dailyEntry(d){
@@ -483,22 +495,25 @@ function viewJournal(){
       ${[1,2,3,4,5].map(x=>`<button class="mood-btn ${j.mood===x?"sel":""}" data-act="journal-mood" data-m="${x}">${MOODS[x]}</button>`).join("")}</div>
       <textarea id="journal-text" rows="9" placeholder="Dear diary…" style="margin-top:16px">${esc(j.text)}</textarea>
       <div class="sub" style="margin-top:8px">🔒 Saved only in your planner data.</div></section>
-    <section class="card"><h2>Three good things ✨</h2><div class="grid" style="gap:10px;margin-top:12px">
-      ${j.good.map((g,i)=>`<input data-good="${i}" value="${esc(g)}" placeholder="Good thing ${i+1}">`).join("")}</div></section>
   </div>
-  <section class="card"><h2>${MONTHS[m]} mood garden</h2><div class="sub" style="margin-bottom:12px">A face for every day you checked in</div>
+  <div class="grid"><section class="card"><h2>${MONTHS[m]} mood garden</h2><div class="sub" style="margin-bottom:12px">A face for every day you checked in</div>
     <div class="mood-month">${["M","T","W","T","F","S","S"].map(x=>`<span class="sub">${x}</span>`).join("")}
     ${Array.from({length:lead},()=>"<span></span>").join("")}
     ${Array.from({length:days},(_,i)=>{const d=iso(new Date(y,m,i+1));
       const mood=d===t?j.mood:(S.moodHist[d]||0);
       return `<span class="cell" title="${fmtDate(d)}">${mood?MOODS[mood]:"·"}<br><small>${i+1}</small></span>`}).join("")}
-    </div></section></div>`;
+    </div></section>
+    <section class="card"><h2>Three good things ✨</h2><div class="grid" style="gap:10px;margin-top:12px">
+      ${j.good.map((g,i)=>`<input data-good="${i}" value="${esc(g)}" placeholder="Good thing ${i+1}">`).join("")}</div></section></div></div>`;
 }
 function viewLibrary(){
   const read=S.books.filter(b=>b.page>=b.total).length;
   return head("Library 📚",`${read} finished · ${S.books.length} on the shelf`)
-  +`<section class="card" style="margin-bottom:16px"><div class="art" style="display:grid;place-items:center;padding:14px 0">
-      <div class="shelf">${S.books.map((b,i)=>`<span class="spine" title="${esc(b.title)}" style="height:${86+(i*17)%44}px;width:26px;background:${b.color}"></span>`).join("")}</div></div></section>
+  +`<section class="card shelf-card" style="margin-bottom:16px"><div class="art shelf-art">
+      <div class="shelf shelf-big">${S.books.map((b,i)=>`<span class="spine" title="${esc(b.title)}" style="height:${104+(i*23)%52}px;background:${b.color}"><i>${esc(b.icon||"📖")}</i></span>`).join("")||'<span class="sub">Your shelf is empty — add a book below 🌱</span>'}</div></div>
+      <div class="shelf-stats"><span>📚 <b>${S.books.length}</b> on the shelf</span><span>🎉 <b>${read}</b> finished</span>
+      <span>📖 <b>${S.books.reduce((a,b)=>a+b.page,0)}</b> pages read</span>
+      <span>🌱 <b>${S.books.filter(b=>b.page>0&&b.page<b.total).length}</b> in progress</span></div></section>
   <div class="cols-2"><section class="card"><h2>Your books</h2>
     ${S.books.map(b=>`<div class="book-row"><div class="book-cover" style="background:${b.color}">${b.icon||"📖"}</div>
       <div style="flex:1;min-width:0"><b>${esc(b.title)}</b><div class="sub">${esc(b.author)} · ${b.page} of ${b.total} pages ${b.page>=b.total?"· finished 🎉":""}</div>
@@ -536,8 +551,7 @@ function viewMoney(){
         <div class="balance-row" style="grid-template-columns:110px 1fr 74px"><span>${esc(c)}</span>
         <span class="bar"><i style="width:${v/maxCat*100}%;background:linear-gradient(90deg,#f6c9a0,#e8a94e)"></i></span><span>${money(v)}</span></div>`).join("")||'<div class="empty">No spending yet</div>'}
       </div></section></div>
-  <div class="grid">
-    <section class="card"><h2>Add money in / out</h2><form id="tx-form" class="grid" style="gap:12px;margin-top:14px">
+  <section class="card"><h2>Add money in / out</h2><form id="tx-form" class="grid" style="gap:12px;margin-top:14px">
       <div><label>What</label><input name="label" required placeholder="Groceries, salary, cinema…"></div>
       <div class="form-row"><div><label>Amount (₹)</label><input name="amount" type="number" min="1" required placeholder="250"></div>
       <div><label>Type</label><select name="type"><option value="-1">Spent</option><option value="1">Received</option></select></div>
@@ -547,13 +561,13 @@ function viewMoney(){
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
         ${[["☕ Chai",20,"Chai"],["🛺 Auto",80,"Auto/Rickshaw"],["📱 Recharge",239,"Recharge"],["🛒 Kirana",500,"Groceries/Kirana"],["🍛 Mess",100,"Mess/Hostel"],["📚 Books",350,"Books"],["🚌 Travel",100,"Travel"],["🎓 College fees",1000,"College fees"]]
           .map(([l,a,c])=>`<button class="chip" data-act="tx-chip" data-label="${l.slice(2)}" data-amount="${a}" data-cat="${c}">${l} ${money(a)}</button>`).join("")}
-      </div></section>
-    <section class="card"><h2>Recent</h2>
+      </div></section></div>
+  <section class="card" style="margin-top:16px"><h2>Recent</h2><div class="tx-grid">
       ${[...S.tx].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12).map(x=>`
         <div class="tx-row"><div><b>${esc(x.label)}</b><div class="sub">${esc(x.cat)} · ${esc(x.method||"UPI")} · ${fmtDate(x.date)}</div></div>
         <b style="color:${x.amount<0?"#c25e5e":"var(--accent)"}">${x.amount<0?"−":"+"}${money(Math.abs(x.amount))}</b>
         <button class="icon-btn" data-act="tx-del" data-id="${x.id}">×</button></div>`).join("")||'<div class="empty">Nothing yet</div>'}
-    </section></div></div>`;
+    </div></section>`;
 }
 function viewVision(){
   return head("Vision board 🌈","Dreams with a next step attached")
@@ -564,13 +578,13 @@ function viewVision(){
       <div class="bar"><i style="width:${v.progress}%"></i></div><div class="sub">${v.progress}% there</div>
       <input type="range" min="0" max="100" value="${v.progress}" data-vision-range="${v.id}" aria-label="Progress">
       <div><button class="btn ghost small" data-act="vision-del" data-id="${v.id}">Remove</button></div>
-    </section>`).join("")}</div>
-  <section class="card" style="margin-top:16px"><h2>Add a dream</h2>
+    </section>`).join("")}
+  <section class="card vision-add"><h2>Add a dream</h2>
     <form id="vision-form" class="form-row" style="margin-top:14px">
       <div style="flex:2"><label>Dream</label><input name="title" required placeholder="Travel, home, skill…"></div>
       <div style="flex:2"><label>Next step</label><input name="next" placeholder="One small step"></div>
       <div><label>Icon</label><input name="icon" value="✨" maxlength="4"></div>
-      <button class="btn" type="submit">✨ Pin it</button></form></section>`;
+      <button class="btn" type="submit">✨ Pin it</button></form></section></div>`;
 }
 
 /* ---------- notes / reset / settings ---------- */
@@ -646,6 +660,7 @@ function viewSettings(){
         <button class="btn" data-act="export-json">⬇ Export JSON</button>
         <button class="btn ghost" data-act="export-csv">⬇ Export CSV</button>
         <button class="btn danger" data-act="reset-data">Reset all data</button></div></section>
+    <!--lang-slot-->
   </div>
   <section class="card"><h2>Statistics 📊</h2><div class="sub" style="margin-bottom:10px">
       ${serverStats?"Computed by the DayBloom backend from your stored data.":"Computed from your stored data."}</div>
@@ -1066,18 +1081,6 @@ function viewStudy(){
      <div style="flex:2"><input name="name" placeholder="Subject (e.g. Compiler Design)" required></div>
      <div><input name="icon" value="📘" maxlength="4" aria-label="Icon"></div>
      <button class="btn small" type="submit">+ Subject</button></form></section>
-  <section class="card"><h2>Study timetable 🗓️</h2><div style="margin-top:8px">
-   ${[...st.timetable].sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.time.localeCompare(b.time))
-     .map(x=>`<div class="task-item"><span class="chip">${esc(x.day.slice(0,3))} ${esc(x.time)}</span>
-       <span class="grow"><b>${esc(x.subject)}</b> <span class="sub">· ${x.mins} min</span></span>
-       <button class="icon-btn" data-act="slot-del" data-id="${x.id}" title="Delete slot" aria-label="Delete slot">×</button></div>`).join("")
-     ||'<div class="empty">No slots yet</div>'}</div>
-   <form id="slot-form" class="form-row" style="margin-top:12px">
-     <div><select name="day">${DAYS.slice(1).concat(DAYS[0]).map(d=>`<option>${d}</option>`).join("")}</select></div>
-     <div><input name="time" type="time" value="07:00" required></div>
-     <div style="flex:2"><input name="subject" placeholder="Subject" required></div>
-     <div><input name="mins" type="number" value="60" min="5" step="5" aria-label="Minutes"></div>
-     <button class="btn small" type="submit">+ Slot</button></form></section>
  </div><div class="grid">
   <section class="card"><h2>Assignments ✍️</h2><div style="margin-top:6px">
    ${assigns.map(a=>{const d=daysUntil(a.due),over=!a.done&&d<0;return `<div class="task-item ${a.done?"done":""} ${over?"overdue":""}">
@@ -1097,14 +1100,27 @@ function viewStudy(){
      <div><input name="date" type="date" value="${addDays(td,14)}" required></div>
      <button class="btn small" type="submit">+ Exam</button></div></form>
    <div class="sub" style="margin-top:12px">Revision streaks: tap ↻ Revise on a subject each day you revise it — the flame grows 🔥</div></section>
- </div></div>`}
+ </div></div>
+   <section class="card" style="margin-top:16px"><h2>Study timetable 🗓️</h2><div class="slot-grid">
+   ${[...st.timetable].sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.time.localeCompare(b.time))
+     .map(x=>`<div class="task-item"><span class="chip">${esc(x.day.slice(0,3))} ${esc(x.time)}</span>
+       <span class="grow"><b>${esc(x.subject)}</b> <span class="sub">· ${x.mins} min</span></span>
+       <button class="icon-btn" data-act="slot-del" data-id="${x.id}" title="Delete slot" aria-label="Delete slot">×</button></div>`).join("")
+     ||'<div class="empty">No slots yet</div>'}</div>
+   <form id="slot-form" class="form-row" style="margin-top:12px">
+     <div><select name="day">${DAYS.slice(1).concat(DAYS[0]).map(d=>`<option>${d}</option>`).join("")}</select></div>
+     <div><input name="time" type="time" value="07:00" required></div>
+     <div style="flex:2"><input name="subject" placeholder="Subject" required></div>
+     <div><input name="mins" type="number" value="60" min="5" step="5" aria-label="Minutes"></div>
+     <button class="btn small" type="submit">+ Slot</button></form></section>
+`}
 
 /* ---------- Focus timer ---------- */
 let focus={on:false,mode:"focus",left:25*60,total:25*60,custom:25,timer:null,subject:"Deep work"};
 const mmss=s=>`${pad(Math.floor(s/60))}:${pad(s%60)}`;
 function focusPlant(pct){
  const stem=20+pct*70,leaf=pct>.25?1:0,bloom=pct>=1;
- return `<svg class="focus-plant" viewBox="0 0 200 190" aria-hidden="true">
+ return `<svg class="focus-plant" viewBox="0 38 200 152" aria-hidden="true">
   <ellipse cx="100" cy="182" rx="52" ry="8" fill="rgba(93,125,74,.3)"/>
   <path d="M100 180 C 100 ${180-stem*.55}, 98 ${180-stem*.8}, 100 ${180-stem}" stroke="#5d7d4a" stroke-width="7" fill="none" stroke-linecap="round"/>
   ${leaf?`<path class="focus-leaf" d="M100 ${180-stem*.45} C 68 ${180-stem*.45}, 48 ${168-stem*.45}, 44 ${142-stem*.45} C 74 ${144-stem*.45}, 96 ${158-stem*.45}, 100 ${180-stem*.45}Z" fill="#7d9b6a"/>
@@ -1227,15 +1243,15 @@ viewDashboard=function(){
 const _viewCalendar=viewCalendar;
 viewCalendar=function(){
  const upcoming=FESTIVALS.filter(f=>f[0]>=todayISO()).slice(0,5);
- return _viewCalendar()+`<section class="card" style="margin-top:16px"><h2>Upcoming festivals 🪔</h2>
+ return _viewCalendar().replace("<!--fest-slot-->",`<section class="card"><h2>Upcoming festivals 🪔</h2>
   <div style="margin-top:8px">${upcoming.map(f=>`<div class="tx-row"><span><b>${f[2]} ${esc(f[1])}${f[3]?" ~":""}</b>
     <div class="sub">${fmtDate(f[0])}</div></span><span class="chip">${daysUntil(f[0])===0?"today 🎉":"in "+daysUntil(f[0])+"d"}</span></div>`).join("")}</div>
-  <div class="sub" style="margin-top:10px">~ Lunar / moon-sighting festival — date can shift by a day; confirm locally. Fixed national days are exact.</div></section>`};
+  <div class="sub" style="margin-top:10px">~ Lunar / moon-sighting festival — date can shift by a day; confirm locally. Fixed national days are exact.</div></section>`)};
 
 /* settings: language + share */
 const _viewSettings=viewSettings;
 viewSettings=function(){
- return _viewSettings()+`<section class="card" style="margin-top:16px"><h2>Language 🌐 भाषा · ભાષા</h2>
+ return _viewSettings().replace("<!--lang-slot-->",`<section class="card"><h2>Language 🌐 भाषा · ભાષા</h2>
   <div class="sub" style="margin:8px 0 12px">Main labels in English, हिन्दी or ગુજરાતી. Money is in ₹ with Indian number formatting (₹1,25,000).</div>
   <div class="tabs">${[["en","English"],["hi","हिन्दी"],["gu","ગુજરાતી"]].map(([k,l])=>
     `<button class="${S.lang===k?"active":""}" data-act="set-lang" data-lang="${k}">${l}</button>`).join("")}</div>
@@ -1244,7 +1260,7 @@ viewSettings=function(){
   <button class="btn" data-act="theme" data-theme="marigold">🌼 Use Marigold</button>
   <h2 style="margin-top:20px">Share my day 💬</h2>
   <div class="sub" style="margin:8px 0 12px">Opens WhatsApp with your summary ready — you send it yourself.</div>
-  <button class="btn wa-btn" data-act="share-day">💬 ${t("share")}</button></section>`};
+  <button class="btn wa-btn" data-act="share-day">💬 ${t("share")}</button></section>`)};
 
 VIEWS.study=viewStudy;VIEWS.focus=viewFocus;
 VIEWS.dashboard=viewDashboard;VIEWS.calendar=viewCalendar;VIEWS.settings=viewSettings;
